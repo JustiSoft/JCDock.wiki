@@ -11,24 +11,30 @@ DockContainer has been significantly enhanced in the persistence-improvements br
 ## Constructor
 
 ```python
-def __init__(self, orientation=Qt.Horizontal, margin_size=5, parent=None, manager=None, create_shadow=True, show_title_bar=True, title_bar_color=None)
+def __init__(self, orientation=Qt.Horizontal, margin_size=5, parent=None, manager=None, show_title_bar=True, title_bar_color=None, background_color=None, border_color=None, title_text_color=None, icon=None)
 ```
-Creates a new DockContainer with advanced performance optimizations and visual enhancements.
+Creates a new DockContainer with advanced performance optimizations, visual enhancements, and comprehensive color customization and icon support.
 
 **Parameters:**
 - `orientation` *(optional, default=Qt.Horizontal)* - Initial splitter orientation for the container
 - `margin_size: int` *(optional, default=5)* - Margin size around content in pixels
 - `parent` *(optional, default=None)* - Parent widget
 - `manager` *(optional, default=None)* - Reference to the DockingManager instance
-- `create_shadow: bool` *(optional, default=True)* - Whether to create shadow effects for floating containers
 - `show_title_bar: bool` *(optional, default=True)* - Whether to display a title bar
 - `title_bar_color: QColor` *(optional, default=None)* - Custom color for the title bar (defaults to "#C0D3E8")
+- `background_color: QColor` *(optional, default=None)* - Custom background color (defaults to "#F0F0F0")
+- `border_color: QColor` *(optional, default=None)* - Custom border color (defaults to "#6A8EAE")
+- `title_text_color: QColor` *(optional, default=None)* - Custom title text color (defaults to "#101010")
+- `icon` *(optional, default=None)* - Icon for the title bar (file path, Unicode character, Qt standard icon name, or QIcon object)
 
 **New Features:**
 - Automatic ResizeCache and ResizeThrottler initialization for performance
 - Native Windows shadow support via DWM API
 - Performance monitoring integration
 - Advanced resize gesture management
+- Enhanced title bar height (42px) for improved proportions and better user interaction
+- Full-width title bars with rounded corner borders
+- Comprehensive color customization system with real-time updates
 
 ## Performance Optimization Methods
 
@@ -69,6 +75,70 @@ def handle_resize_move(self, global_pos: QPoint)
 **Returns:** None
 
 **Performance:** Uses cached constraints and throttled updates for 60fps smooth operation.
+
+## Color Customization Methods
+
+### get_background_color()
+```python
+def get_background_color(self) -> QColor
+```
+Gets the current background color of the container.
+
+**Parameters:** None  
+**Returns:** `QColor` - Current background color
+
+### set_background_color()
+```python
+def set_background_color(self, color)
+```
+Sets the background color and updates the stylesheet dynamically.
+
+**Parameters:**
+- `color` - QColor instance or color string (e.g., "#FF0000", "red")
+
+**Returns:** None
+
+### get_border_color()
+```python
+def get_border_color(self) -> QColor
+```
+Gets the current border color of the container.
+
+**Parameters:** None  
+**Returns:** `QColor` - Current border color
+
+### set_border_color()
+```python
+def set_border_color(self, color)
+```
+Sets the border color and updates the stylesheet dynamically.
+
+**Parameters:**
+- `color` - QColor instance or color string (e.g., "#6A8EAE", "blue")
+
+**Returns:** None
+
+### get_title_text_color()
+```python
+def get_title_text_color(self) -> QColor
+```
+Gets the current title text color.
+
+**Parameters:** None  
+**Returns:** `QColor` - Current title text color
+
+### set_title_text_color()
+```python
+def set_title_text_color(self, color)
+```
+Sets the title text color and updates the title bar dynamically.
+
+**Parameters:**
+- `color` - QColor instance or color string (e.g., "#101010", "black")
+
+**Returns:** None
+
+**Features:** Real-time color updates without requiring restarts or window recreation.
 
 ## Shadow and Visual Effects
 
@@ -148,6 +218,65 @@ def set_title(self, new_title: str)
 **Returns:** None
 
 **Improvements:** Better synchronization between window and title bar titles.
+
+## Icon Management
+
+### set_icon()
+```python
+def set_icon(self, icon: Optional[Union[str, QIcon]])
+```
+Sets the title bar icon with support for multiple icon sources and automatic theming.
+
+**Parameters:**
+- `icon` - Icon source (file path, Unicode character, Qt standard icon name, QIcon object, or None to remove)
+
+**Returns:** None
+
+**Supported Icon Types:**
+- **File Paths**: `"/path/to/icon.png"`, `":/resources/icon.svg"`
+- **Unicode Characters**: `"📁"`, `"⚙️"`, `"🏠"`
+- **Qt Standard Icons**: `"SP_ComputerIcon"`, `"SP_FileIcon"`
+- **QIcon Objects**: Pre-constructed QIcon instances
+
+**Features:** 
+- Integrates with IconCache for optimized loading and caching
+- Automatic color theming to match title text color
+- Real-time updates without requiring container recreation
+
+### get_icon()
+```python
+def get_icon(self) -> Optional[QIcon]
+```
+Retrieves the current title bar icon.
+
+**Parameters:** None  
+**Returns:** `QIcon` - Current icon, or None if no icon is set
+
+### has_icon()
+```python
+def has_icon(self) -> bool
+```
+Checks if the container currently has a title bar icon.
+
+**Parameters:** None  
+**Returns:** `bool` - True if icon is present and valid, False otherwise
+
+**Example Usage:**
+```python
+# Set various icon types
+container.set_icon("📂")                    # Unicode emoji
+container.set_icon("SP_ComputerIcon")       # Qt standard icon
+container.set_icon("/path/to/custom.png")   # File path
+container.set_icon(QIcon(":/res/icon.svg")) # QIcon object
+
+# Check and retrieve icons
+if container.has_icon():
+    current_icon = container.get_icon()
+    print("Container has icon")
+
+# Remove icon
+container.set_icon(None)
+```
 
 ## Cursor and Interaction Management
 
@@ -261,6 +390,30 @@ container.apply_native_shadow()  # Windows native shadow
 # - ResizeCache eliminates expensive constraint calculations
 # - ResizeThrottler provides 60fps smooth updates
 # - Overlay system provides visual feedback without expensive repaints
+```
+
+### Color Customization Examples
+```python
+from PySide6.QtGui import QColor
+
+# Create container with custom colors
+container = DockContainer(
+    manager=manager,
+    background_color=QColor("#2F4F4F"),  # Dark slate gray
+    border_color=QColor("#4682B4"),      # Steel blue  
+    title_text_color=QColor("#FFFFFF")   # White text
+)
+
+# Or set colors at runtime
+container.set_background_color("#FF6B6B")  # Coral red
+container.set_border_color("#4ECDC4")      # Teal
+container.set_title_text_color("#2C3E50")  # Dark blue-gray
+
+# Get current colors
+bg_color = container.get_background_color()
+border_color = container.get_border_color()
+text_color = container.get_title_text_color()
+print(f"Background: {bg_color.name()}")
 ```
 
 ### Multi-Monitor Configuration

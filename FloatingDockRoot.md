@@ -11,15 +11,18 @@ FloatingDockRoot is a specialized DockContainer that provides unified functional
 ## Enhanced Constructor
 
 ```python
-def __init__(self, manager, parent=None, is_main_window: bool = False, title: str = None)
+def __init__(self, manager, parent=None, is_main_window: bool = False, title: str = None, title_bar_color=None, title_text_color=None, icon=None)
 ```
-Creates a new FloatingDockRoot with flexible configuration for different use cases.
+Creates a new FloatingDockRoot with flexible configuration for different use cases, comprehensive color customization, and icon support.
 
 **Parameters:**
 - `manager` - The DockingManager instance to coordinate with
 - `parent` *(optional, default=None)* - Parent widget
 - `is_main_window: bool` *(optional, default=False)* - If True, quit application when closed
 - `title: str` *(optional, default=None)* - Window title (None = no title bar)
+- `title_bar_color` *(optional, default=None)* - Custom color for the title bar
+- `title_text_color` *(optional, default=None)* - Custom color for the title text
+- `icon` *(optional, default=None)* - Icon for the title bar (file path, Unicode character, Qt standard icon name, or QIcon object)
 
 **Key Features:**
 - **Title Control**: `title=None` hides title bar, any string shows title bar with that text
@@ -48,6 +51,30 @@ floating_window.show()  # Shows with "Tools" title bar
 # Create container without title bar (for embedding)
 embedded_container = FloatingDockRoot(manager, title=None)
 # No title bar, suitable for embedding in other widgets
+```
+
+### Customized Appearance
+```python
+# Create floating window with custom colors and icon
+custom_window = FloatingDockRoot(
+    manager, 
+    title="File Manager",
+    title_bar_color=QColor("#2D3748"),      # Dark blue-gray
+    title_text_color=QColor("#E2E8F0"),     # Light gray text
+    icon="📁"                               # Folder emoji icon
+)
+custom_window.show()
+
+# Create main window with company branding
+brand_window = FloatingDockRoot(
+    manager,
+    is_main_window=True,
+    title="MyApp Pro",
+    title_bar_color=QColor("#1A365D"),      # Company blue
+    title_text_color=QColor("#FFFFFF"),     # White text
+    icon=":/resources/company-logo.png"     # Company logo
+)
+brand_window.show()
 ```
 
 ## Lifecycle Management
@@ -112,8 +139,8 @@ The preserved original title of the floating dock root.
 - Handles its own cleanup when closed
 
 ### Title Bar Configuration
-- **Color**: Brown (#8B4513) - distinctive from other containers
-- **Title**: Fixed as "Docking Application Layout"
+- **Color**: Dark Teal (#2F4F4F) - distinctive from other containers
+- **Title**: Fixed as "Docking Application Layout"  
 - **Close Button**: Custom behavior for proper cleanup
 - **Shadow**: Enabled for floating appearance
 
@@ -178,7 +205,7 @@ FloatingDockRoot automatically registers itself with the DockingManager during c
 ## Default Configuration
 
 - **Window Title**: "Docking Application Layout"
-- **Title Bar Color**: Brown (#8B4513)
+- **Title Bar Color**: Dark Teal (#2F4F4F)
 - **Initial Size**: 600x500 pixels
 - **Initial Position**: (400, 400)
 - **Shadow Effect**: Enabled
@@ -189,6 +216,6 @@ FloatingDockRoot automatically registers itself with the DockingManager during c
 
 - FloatingDockRoot maintains a fixed title that cannot be changed
 - Closing a FloatingDockRoot properly cleans up all contained widgets
-- The distinctive brown title bar helps users identify it as a special container
+- The distinctive dark teal title bar helps users identify it as a special container
 - Window activation is coordinated with the main docking system
 - All standard DockContainer docking operations are supported

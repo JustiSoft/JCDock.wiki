@@ -15,7 +15,7 @@ LayoutModel manages the hierarchical representation of the docking layout using 
 
 ## Node Types
 
-### WidgetNode
+### WidgetNode  
 ```python
 @dataclass
 class WidgetNode:
@@ -26,7 +26,7 @@ Represents a single, concrete DockPanel in the layout.
 
 **Properties:**
 - `widget: DockPanel` - The DockPanel instance
-- `id: uuid.UUID` - Unique identifier for the node
+- `id: uuid.UUID` - **UUID-based unique identifier** for node tracking and serialization
 
 ### TabGroupNode
 ```python
@@ -39,7 +39,7 @@ Represents a QTabWidget that can only contain WidgetNodes.
 
 **Properties:**
 - `children: list[WidgetNode]` - List of widget nodes in the tab group
-- `id: uuid.UUID` - Unique identifier for the node
+- `id: uuid.UUID` - **UUID-based unique identifier** for node tracking and serialization
 
 ### SplitterNode
 ```python
@@ -56,7 +56,29 @@ Represents a QSplitter that can contain TabGroupNodes or other SplitterNodes.
 - `orientation: Qt.Orientation` - Horizontal or Vertical orientation
 - `children: list[Union[TabGroupNode, SplitterNode]]` - Child nodes
 - `sizes: list[int]` - Splitter sizes for each child
-- `id: uuid.UUID` - Unique identifier for the node
+- `id: uuid.UUID` - **UUID-based unique identifier** for node tracking and serialization
+
+## UUID-Based Node Identification
+
+### Unique Node Tracking
+Every node in the layout model has a UUID-based identifier system:
+
+**Benefits:**
+- **Persistent Identity**: Nodes maintain identity across serialization/deserialization
+- **Collision-Free**: UUIDs eliminate identifier conflicts
+- **Tree Navigation**: Enables efficient node lookup and relationship tracking
+- **Debug Support**: Simplifies debugging with unique node identifiers
+
+**Usage:**
+```python
+# Nodes automatically generate UUIDs
+widget_node = WidgetNode(widget=my_widget, id=uuid.uuid4())
+tab_group_node = TabGroupNode(children=[widget_node], id=uuid.uuid4())
+
+# UUID enables node tracking
+print(f"Node ID: {widget_node.id}")
+print(f"Tab Group ID: {tab_group_node.id}")
+```
 
 ## Constructor
 
@@ -196,6 +218,48 @@ print(f"Found {len(all_widgets)} widgets in layout")
 model.pretty_print(manager)
 ```
 
+## Layered Data Format
+
+### Storage Architecture
+The layout model uses a sophisticated layered storage format for persistence:
+
+**Format Structure:**
+```ini
+[layout]
+data = gASV1AEAAAAAAABdlCh9lCiMBWNsYXN...  # Base64-encoded binary data
+
+[metadata]
+version = 1.0
+application = JCDock Test Application
+timestamp = 2025-07-31 21:14:14
+```
+
+**Layer Components:**
+- **Binary Data Layer**: Pickled Python objects for efficient serialization of layout structure
+- **Metadata Layer**: Human-readable INI format with version, application, and timestamp information
+- **State Isolation**: Widget internal state separated from layout structure for modularity
+
+**Benefits:**
+- **Efficiency**: Binary serialization significantly faster than text formats
+- **Reliability**: Native Python object serialization reduces format errors
+- **Debuggability**: Human-readable metadata aids in troubleshooting
+- **Versioning**: Version tracking enables migration between format versions
+
+### Data Format Evolution
+```python
+# Legacy JSON format (deprecated)
+{
+    "windows": [...],
+    "widgets": [...],
+    "layout_tree": {...}
+}
+
+# Current layered format
+# - Binary data: Pickle-serialized layout nodes
+# - Metadata: Human-readable session information
+# - State data: Widget-specific state dictionaries
+```
+
 ## Serialization and Deserialization
 
 ### Enhanced Error Handling
@@ -207,10 +271,18 @@ The layout serialization system now includes robust error handling for widget re
 - **Recovery Mode**: Layout loading continues even when individual widgets fail to recreate
 
 ### Deserialization Process
-1. **Widget Factory Lookup**: Attempts to recreate widgets using registered factory functions
-2. **Fallback Handling**: Returns `None` for widgets that cannot be recreated
-3. **Node Filtering**: Removes `None` values from children lists during node construction
-4. **Tree Validation**: Ensures only valid nodes are added to the layout hierarchy
+1. **Format Detection**: Automatically detects binary vs. legacy JSON formats
+2. **Widget Factory Lookup**: Attempts to recreate widgets using registered factory functions
+3. **Fallback Handling**: Returns `None` for widgets that cannot be recreated
+4. **Node Filtering**: Removes `None` values from children lists during node construction
+5. **Tree Validation**: Ensures only valid nodes are added to the layout hierarchy
+6. **UUID Restoration**: Restores node UUIDs for persistent identity tracking
+
+**Enhanced Features:**
+- **Partial Restoration**: Layout loading continues despite individual widget failures
+- **State Recovery**: Widget-specific state restored via `set_dock_state()` methods
+- **Window Geometry**: Window positions, sizes, and maximized state preserved
+- **Splitter Sizes**: Proportional splitter sizing maintained across sessions
 
 This ensures that corrupt or incomplete layout data doesn't crash the application and allows partial layout restoration.
 

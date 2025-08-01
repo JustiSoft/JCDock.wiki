@@ -2,18 +2,20 @@
 
 [← Back to Home](Home)
 
-Performance optimization system for overlay hit-testing during drag operations. **Now features advanced geometry caching, selective invalidation, and comprehensive performance monitoring integration.**
+**ENHANCED**: Performance optimization system for overlay hit-testing during drag operations with intelligent cache invalidation and visible-only tab targeting to prevent phantom overlays. **Now features advanced geometry caching, selective invalidation, and comprehensive state machine integration.**
 
 ## Overview
 
-HitTestCache has been significantly enhanced in the persistence-improvements branch with advanced geometry caching, selective invalidation systems, and deep integration with performance monitoring. The enhanced system provides 60-80% CPU usage reduction during drag operations and eliminates overlay flashing through sophisticated target exclusion logic.
+HitTestCache has been significantly enhanced with advanced geometry caching, selective invalidation systems, and deep integration with the state machine architecture. The enhanced system provides 60-80% CPU usage reduction during drag operations and eliminates phantom overlays through sophisticated target filtering and visible-only tab consideration.
 
 ## Key Enhancements
 
+- **Visible-Only Tab Targeting** - Only considers visible tabs as drop targets to prevent phantom overlays
+- **State Machine Integration** - Coordinates with DockingState for predictable overlay behavior
 - **Geometry Caching System** - Caches widget geometries to eliminate expensive coordinate calculations
 - **Selective Invalidation** - Targeted cache updates instead of complete rebuilds
 - **Performance Monitoring Integration** - Comprehensive metrics tracking and cache effectiveness analysis
-- **Drag Operation Awareness** - Context-aware caching that respects current drag operations
+- **Phantom Overlay Prevention** - Sophisticated filtering eliminates ghost overlays during rendering
 - **Smart Position Caching** - 3-pixel threshold for mouse position result reuse
 
 ## Data Classes

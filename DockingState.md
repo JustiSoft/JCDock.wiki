@@ -60,11 +60,57 @@ if manager.is_user_interacting():
     pass
 ```
 
-## State Machine
+## State Machine Integration
 
-The DockingManager uses these states to ensure operations don't conflict:
+The DockingManager implements a robust state machine using these states to ensure predictable operation flow and prevent phantom overlays:
 
-- Operations are blocked when not in IDLE state
-- State transitions are managed centrally through `_set_state()`
-- Debug mode shows state transitions in console
-- Event filtering prevents unwanted events during non-IDLE states
+### Core State Management
+- **Centralized Control**: All state transitions go through `_set_state()` method
+- **Event Filtering**: Master `eventFilter()` blocks Qt events during non-IDLE states
+- **Predictable Flow**: Each operation has defined entry/exit states
+- **Debug Support**: Optional console output shows all state transitions
+
+### State Transition Examples
+```python
+# Layout rendering flow
+manager._set_state(DockingState.RENDERING)
+try:
+    # Render layout operations
+    pass
+finally:
+    manager._set_state(DockingState.IDLE)  # Always return to IDLE
+
+# User interaction flow
+manager._set_state(DockingState.DRAGGING_TAB)
+# Tab drag operations...
+manager._set_state(DockingState.IDLE)
+```
+
+### Phantom Overlay Prevention
+The state machine eliminates phantom overlays by:
+- **Blocking Events**: No mouse events processed during rendering
+- **State Coordination**: Overlays only appear during appropriate drag states
+- **Clean Transitions**: Proper state cleanup ensures overlays are removed
+- **Hit Test Control**: Cache only considers valid targets during drag states
+
+### Enhanced Coordination Features
+- **Window Stacking Control**: `is_user_interacting()` prevents window stacking during operations
+- **Render Coordination**: `is_rendering()` blocks operations during layout updates
+- **User Interaction Detection**: `is_idle()` ensures system is ready for new operations
+- **Focus Management**: Separate `_is_updating_focus` flag prevents GDI conflicts
+
+### Best Practices
+```python
+# Enable debug mode to see state transitions
+manager.set_debug_mode(True)  # Shows "STATE: idle -> rendering"
+
+# Check state before operations
+if manager.is_idle():
+    # Safe to start new operation
+    manager.dock_widget(widget, container, "center")
+
+# Monitor user interaction
+if manager.is_user_interacting():
+    # User is actively dragging/resizing - defer operations
+    pass
+```
