@@ -49,6 +49,9 @@ Throttles resize operations to ~60fps (16ms intervals) by batching multiple requ
 ### [DragProxy](DragProxy)
 Lightweight proxy widget displaying screenshots during drag operations to dramatically improve performance by eliminating complex widget repainting.
 
+### [ResizeGestureManager](ResizeGestureManager)
+Universal resize gesture detection and smooth resize system using static snapshots to eliminate layout recalculation overhead during resize operations.
+
 ## Signal System
 
 ### [DockingSignals](DockingSignals)
