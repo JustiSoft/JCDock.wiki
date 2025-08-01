@@ -2,11 +2,16 @@
 
 [← Back to Home](Home)
 
-Handles layout persistence and serialization using node-based hierarchies for reliable state restoration.
+Handles layout persistence and serialization using node-based hierarchies for reliable state restoration. **Enhanced with robust deserialization error handling.**
 
 ## Overview
 
 LayoutModel manages the hierarchical representation of the docking layout using a node-based structure. It provides methods for traversing, searching, and manipulating the layout tree, enabling reliable state restoration and layout operations.
+
+**Recent Improvements:**
+- **Robust Deserialization**: Gracefully handles failed widget recreation without corrupting the layout tree
+- **Enhanced Error Recovery**: None filtering prevents corrupted nodes from being added to the layout
+- **Defensive Programming**: All traversal methods handle None nodes and incomplete structures
 
 ## Node Types
 
@@ -191,6 +196,24 @@ print(f"Found {len(all_widgets)} widgets in layout")
 model.pretty_print(manager)
 ```
 
+## Serialization and Deserialization
+
+### Enhanced Error Handling
+The layout serialization system now includes robust error handling for widget recreation failures:
+
+- **Graceful Degradation**: Failed widget deserialization returns `None` instead of corrupt nodes
+- **Tree Integrity**: None values are filtered out during node tree construction
+- **Defensive Traversal**: All search and traversal methods handle incomplete node structures
+- **Recovery Mode**: Layout loading continues even when individual widgets fail to recreate
+
+### Deserialization Process
+1. **Widget Factory Lookup**: Attempts to recreate widgets using registered factory functions
+2. **Fallback Handling**: Returns `None` for widgets that cannot be recreated
+3. **Node Filtering**: Removes `None` values from children lists during node construction
+4. **Tree Validation**: Ensures only valid nodes are added to the layout hierarchy
+
+This ensures that corrupt or incomplete layout data doesn't crash the application and allows partial layout restoration.
+
 ## Usage Notes
 
 - The model uses a tree structure to represent nested layouts
@@ -198,4 +221,5 @@ model.pretty_print(manager)
 - SplitterNodes can contain other SplitterNodes or TabGroupNodes
 - TabGroupNodes can only contain WidgetNodes
 - The model supports arbitrary nesting of splitters and tab groups
-- All search operations are recursive and thread-safe
+- All search operations are recursive and handle incomplete structures gracefully
+- **New**: Deserialization failures are isolated and don't corrupt the entire layout

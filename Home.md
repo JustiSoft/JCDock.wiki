@@ -18,11 +18,8 @@ Host containers with drag-and-drop support, visual overlays, and sophisticated t
 ### [TearableTabWidget](TearableTabWidget)
 Enhanced tab widget that supports tear-out operations with visual feedback for detaching tabs into floating windows.
 
-### [MainDockWindow](MainDockWindow)
-Main application window that hosts the central dock area and manages the primary docking interface.
-
 ### [FloatingDockRoot](FloatingDockRoot)
-Independent floating windows that can act as docking targets for widgets.
+Unified container solution for both main application windows and independent floating windows. **Replaces the deprecated MainDockWindow class.**
 
 ## Utility Classes
 

@@ -2,52 +2,53 @@
 
 [← Back to Home](Home)
 
-Independent floating windows that can act as docking targets for widgets.
+Independent floating windows that can act as docking targets for widgets. **Now serves as the unified solution for both main windows and floating containers.**
 
 ## Overview
 
-FloatingDockRoot is a specialized DockContainer that acts as a floating main window. It provides an independent window that can host docked widgets and serve as a docking target during drag operations. Unlike regular DockContainers, it maintains a persistent title and handles its own lifecycle management.
+FloatingDockRoot is a specialized DockContainer that provides unified functionality for both main application windows and independent floating windows. With the elimination of MainDockWindow, FloatingDockRoot now handles all container scenarios through flexible constructor parameters.
 
-## Constructor
+## Enhanced Constructor
 
 ```python
-def __init__(self, manager, parent=None)
+def __init__(self, manager, parent=None, is_main_window: bool = False, title: str = None)
 ```
-Creates a new FloatingDockRoot as a specialized floating DockContainer.
+Creates a new FloatingDockRoot with flexible configuration for different use cases.
 
 **Parameters:**
 - `manager` - The DockingManager instance to coordinate with
 - `parent` *(optional, default=None)* - Parent widget
+- `is_main_window: bool` *(optional, default=False)* - If True, quit application when closed
+- `title: str` *(optional, default=None)* - Window title (None = no title bar)
 
-**Initialization Details:**
-- Creates a DockContainer with shadow effects and title bar enabled
-- Sets distinctive brown title bar color (#8B4513)
-- Sets default window geometry (400, 400, 600, 500)
-- Sets default window title "Docking Application Layout"
-- Marks itself as a persistent root (special handling for closure)
-- Overrides close button behavior for proper cleanup
+**Key Features:**
+- **Title Control**: `title=None` hides title bar, any string shows title bar with that text
+- **Main Window Mode**: `is_main_window=True` makes closing quit the application
+- **Flexible Shadow**: Automatically configured based on title bar presence
+- **Menu Integration**: When used as main window, menu bar appears below title bar
 
-## Title Management
+## Usage Scenarios
 
-### set_title()
+### Main Window (replaces MainDockWindow)
 ```python
-def set_title(self, new_title: str)
+# Create main application window with title bar
+main_window = FloatingDockRoot(manager, is_main_window=True, title="My Application")
+main_window.show()  # Shows with title bar and closes app when closed
 ```
-Overridden to prevent title changes - FloatingDockRoot keeps its original title.
 
-**Parameters:**
-- `new_title: str` - The title to set (ignored)
-
-**Behavior:** This method is intentionally empty to preserve the original title.
-
-### update_dynamic_title()
+### Floating Container with Title
 ```python
-def update_dynamic_title(self)
+# Create floating container with custom title
+floating_window = FloatingDockRoot(manager, title="Tools")
+floating_window.show()  # Shows with "Tools" title bar
 ```
-Overridden to prevent dynamic title updates - FloatingDockRoot keeps its original title.
 
-**Parameters:** None  
-**Behavior:** This method is intentionally empty to preserve the original title.
+### Embedded Container (no title bar)
+```python
+# Create container without title bar (for embedding)
+embedded_container = FloatingDockRoot(manager, title=None)
+# No title bar, suitable for embedding in other widgets
+```
 
 ## Lifecycle Management
 
