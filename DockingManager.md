@@ -2,16 +2,26 @@
 
 [← Back to Home](Home)
 
-The central orchestrator that manages all docking operations, widget registration, layout persistence, and emits signals for layout changes.
+The central orchestrator that manages all docking operations, widget registration, layout persistence, and emits signals for layout changes. **Now features modular controller architecture and comprehensive performance monitoring.**
+
+## Overview
+
+DockingManager has undergone major architectural improvements in the persistence-improvements branch. The monolithic design has been decomposed into specialized controllers, providing better performance, maintainability, and extensibility.
 
 ## Constructor
 
 ```python
 def __init__(self)
 ```
-Initializes the docking manager with default state, signal system, and component controllers.
+Initializes the docking manager with specialized controllers, performance monitoring, and enhanced state management.
 
 **Parameters:** None
+
+**New Architecture:**
+- Creates specialized controller components for different responsibilities
+- Initializes performance monitoring system (disabled by default)
+- Sets up global event filtering for enhanced coordination
+- Configures instance state management for custom widgets
 
 ## State Management Methods
 
@@ -41,6 +51,99 @@ Check if the user is currently dragging or resizing windows.
 
 **Parameters:** None  
 **Returns:** `bool` - True if in DRAGGING_WINDOW, RESIZING_WINDOW, or DRAGGING_TAB state
+
+## Controller Architecture
+
+The DockingManager now delegates responsibilities to specialized controllers:
+
+### layout_serializer
+```python
+@property
+def layout_serializer(self) -> LayoutSerializer
+```
+**Type:** `LayoutSerializer` - Handles all layout persistence operations
+
+### drag_drop_controller
+```python
+@property  
+def drag_drop_controller(self) -> DragDropController
+```
+**Type:** `DragDropController` - Manages drag-and-drop operations
+
+### layout_renderer
+```python
+@property
+def layout_renderer(self) -> LayoutRenderer
+```
+**Type:** `LayoutRenderer` - Handles layout rendering operations
+
+### widget_factory
+```python
+@property
+def widget_factory(self) -> WidgetFactory
+```
+**Type:** `WidgetFactory` - Creates floating widgets and windows
+
+### window_manager
+```python
+@property
+def window_manager(self) -> WindowManager
+```
+**Type:** `WindowManager` - Manages window stacking and activation
+
+### overlay_manager
+```python
+@property
+def overlay_manager(self) -> OverlayManager
+```
+**Type:** `OverlayManager` - Handles overlay lifecycle and cleanup
+
+### model_update_engine
+```python
+@property
+def model_update_engine(self) -> ModelUpdateEngine
+```
+**Type:** `ModelUpdateEngine` - Manages model updates and splitter calculations
+
+## Performance Monitoring Methods
+
+### enable_performance_monitoring()
+```python
+def enable_performance_monitoring(self)
+```
+Enables comprehensive performance tracking for all docking operations.
+
+**Parameters:** None  
+**Returns:** None
+
+**Features:** Tracks drag operations, cache performance, layout rendering, and more.
+
+### disable_performance_monitoring()
+```python
+def disable_performance_monitoring(self)
+```
+Disables performance tracking to reduce overhead.
+
+**Parameters:** None  
+**Returns:** None
+
+### get_performance_stats()
+```python
+def get_performance_stats(self) -> dict
+```
+Returns comprehensive performance statistics across all monitored operations.
+
+**Parameters:** None  
+**Returns:** `dict` - Performance report including timing metrics, cache statistics, and operation counts
+
+### clear_performance_metrics()
+```python
+def clear_performance_metrics(self)
+```
+Resets all performance counters and timing data.
+
+**Parameters:** None  
+**Returns:** None
 
 ## Widget Management Methods
 
@@ -195,25 +298,61 @@ Creates a simple floating widget with specified geometry.
 
 ## Layout Persistence
 
+**⚠️ BREAKING CHANGE:** Layout persistence now uses bytearray format instead of JSON for improved performance and reliability.
+
 ### save_layout_to_bytearray()
 ```python
 def save_layout_to_bytearray(self) -> bytearray
 ```
-Serializes the current layout to a bytearray for persistence.
+Serializes the current layout to a bytearray for persistence. **Replaces save_layout_to_json().**
 
 **Parameters:** None  
-**Returns:** `bytearray` - Serialized layout data
+**Returns:** `bytearray` - Serialized layout data in binary format
+
+**Benefits:** Faster serialization, more compact storage, improved reliability.
 
 ### load_layout_from_bytearray()
 ```python
 def load_layout_from_bytearray(self, data: bytearray)
 ```
-Restores a layout from serialized bytearray data.
+Restores a layout from serialized bytearray data. **Replaces load_layout_from_json().**
 
 **Parameters:**
 - `data: bytearray` - Previously serialized layout data
 
 **Returns:** None
+
+**Enhanced Features:** Improved error handling, graceful degradation for failed widget recreation.
+
+## Instance State Management
+
+### register_instance_state_handlers()
+```python
+def register_instance_state_handlers(self, persistent_key: str, state_provider: Callable, state_restorer: Callable)
+```
+Registers custom state handlers for widget instances, enabling state management for third-party widgets.
+
+**Parameters:**
+- `persistent_key: str` - Unique identifier for the widget type
+- `state_provider: Callable` - Function that extracts state from widget instance
+- `state_restorer: Callable` - Function that applies state to widget instance
+
+**Returns:** None
+
+**Usage Example:**
+```python
+def save_custom_state(widget):
+    return {"custom_data": widget.get_custom_data()}
+
+def restore_custom_state(widget, state):
+    widget.set_custom_data(state["custom_data"])
+
+manager.register_instance_state_handlers(
+    "MyCustomWidget", 
+    save_custom_state, 
+    restore_custom_state
+)
+```
 
 ## Window Management
 
@@ -232,18 +371,33 @@ Stores a reference to the main application window.
 ```python
 def bring_to_front(self, widget)
 ```
-Brings a widget's window to the front of the window stack.
+Brings a widget's window to the front of the window stack using enhanced window coordination.
 
 **Parameters:**
 - `widget` - The widget whose window should be brought to front
 
 **Returns:** None
 
+**Enhanced Features:** Improved multi-window coordination, better cross-platform behavior.
+
+### sync_window_activation()
+```python
+def sync_window_activation(self, activated_widget)
+```
+Synchronizes window activation state across the entire docking system.
+
+**Parameters:**
+- `activated_widget` - The widget that has been activated
+
+**Returns:** None
+
+**New Feature:** Ensures consistent activation state across all docking windows.
+
 ### activate_widget()
 ```python
 def activate_widget(self, widget_to_activate: DockPanel)
 ```
-Activates a specific widget and brings its container to focus.
+Activates a specific widget and brings its container to focus with enhanced coordination.
 
 **Parameters:**
 - `widget_to_activate: DockPanel` - The widget to activate
@@ -262,3 +416,84 @@ Enables or disables the printing of layout state to the console after operations
 - `enabled: bool` - True to enable debug output, False to disable
 
 **Returns:** None
+
+## Architectural Changes and Migration
+
+### Controller-Based Architecture
+The DockingManager now uses a modular controller architecture for better maintainability and performance:
+
+**Before (Monolithic):**
+```python
+# All functionality was directly in DockingManager
+manager.serialize_layout()  # Direct method
+```
+
+**After (Controller-Based):**
+```python
+# Functionality delegated to specialized controllers
+layout_data = manager.layout_serializer.serialize_layout()
+```
+
+### Performance Monitoring Integration
+```python
+# Enable comprehensive performance tracking
+manager.enable_performance_monitoring()
+
+# Perform docking operations (automatically tracked)
+manager.dock_widget(widget, container, "center") 
+
+# Get detailed performance statistics
+stats = manager.get_performance_stats()
+print(f"Cache hit rate: {stats['cache_stats']['hit_rate']:.2%}")
+print(f"Average drag time: {stats['drag_stats']['avg_duration']:.3f}s")
+```
+
+### Migration from JSON to Bytearray Persistence
+```python
+# OLD - JSON persistence (deprecated)
+# layout_json = manager.save_layout_to_json()
+# manager.load_layout_from_json(layout_json)
+
+# NEW - Bytearray persistence (current)
+layout_bytes = manager.save_layout_to_bytearray()
+manager.load_layout_from_bytearray(layout_bytes)
+```
+
+### Enhanced Error Handling
+The new architecture provides much more robust error handling:
+- **Graceful degradation**: Failed widget recreation doesn't crash the system
+- **Partial restoration**: Layouts can be partially restored even with missing widgets
+- **Better diagnostics**: Performance monitoring helps identify issues
+
+## Best Practices for New Architecture
+
+1. **Use Performance Monitoring During Development**:
+   ```python
+   manager.enable_performance_monitoring()
+   # ... develop and test ...
+   manager.disable_performance_monitoring()  # In production
+   ```
+
+2. **Leverage Controller Specialization**:
+   ```python
+   # Access specialized functionality through controllers
+   drag_controller = manager.drag_drop_controller
+   layout_renderer = manager.layout_renderer
+   ```
+
+3. **Implement Custom State Handlers**:
+   ```python
+   # For third-party widgets requiring special state management
+   manager.register_instance_state_handlers(
+       "CustomWidget", 
+       extract_state_func, 
+       apply_state_func
+   )
+   ```
+
+4. **Use Bytearray Persistence**:
+   ```python
+   # More efficient and reliable than JSON
+   layout_data = manager.save_layout_to_bytearray()
+   # Store layout_data as binary data
+   ```
