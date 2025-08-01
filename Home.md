@@ -35,6 +35,20 @@ Performance optimization system for overlay hit-testing during drag operations.
 ### [IconCache](IconCache)
 LRU cache system for icon rendering performance optimization.
 
+## Performance Optimization Classes
+
+### [PerformanceMonitor](PerformanceMonitor)
+Comprehensive performance monitoring system for tracking timing, counts, and statistics for drag operations and other JCDock operations.
+
+### [ResizeCache](ResizeCache)
+Caching system that eliminates expensive screen geometry queries during resize operations for significant performance improvements.
+
+### [ResizeThrottler](ResizeThrottler)  
+Throttles resize operations to ~60fps (16ms intervals) by batching multiple requests into single geometry updates.
+
+### [DragProxy](DragProxy)
+Lightweight proxy widget displaying screenshots during drag operations to dramatically improve performance by eliminating complex widget repainting.
+
 ## Signal System
 
 ### [DockingSignals](DockingSignals)
