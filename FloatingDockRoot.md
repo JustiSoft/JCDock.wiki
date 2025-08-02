@@ -1,8 +1,9 @@
-# FloatingDockRoot API
+# ⚠️ FloatingDockRoot API - DEPRECATED
 
 [← Back to Home](Home)
 
-Independent floating windows that can act as docking targets for widgets. **Now serves as the unified solution for both main windows and floating containers.**
+> **WARNING**: This component has been deprecated and replaced by `DockContainer` with new configuration options.
+> Please see [DockContainer API](DockContainer) for the new unified container system.
 
 ## Overview
 
