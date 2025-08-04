@@ -2,302 +2,239 @@
 
 [← Back to Home](Home)
 
-Central registry for dockable widget types with class-based and factory-based widget registration. **Features @persistable decorator for automatic registration and default title management.**
+The WidgetRegistry class (`src/JCDock/core/widget_registry.py`) provides centralized widget registration and lifecycle management. It handles widget type registration, instance tracking, and state persistence.
 
-## Overview
+## Core Components
 
-WidgetRegistry is a centralized system for managing dockable widget types in JCDock. It supports multiple registration methods including class-based registration, factory function registration, and the convenient @persistable decorator for automatic registration.
+### WidgetRegistration
+Class that maintains registration information for a single widget.
 
-**Key Features:**
-- **Multiple Registration Methods**: Class-based, factory-based, and decorator-based registration
-- **@persistable Decorator**: Automatic registration with simple decoration
-- **Default Title Management**: Automatic title generation from class names
-- **Factory Function Support**: Custom widget creation logic
-- **Persistence Integration**: Seamless integration with layout serialization system
+```python
+class WidgetRegistration:
+    def __init__(self, widget_type: str, factory_func: Callable, title: str):
+        self.widget_type = widget_type      # Unique type identifier
+        self.factory_func = factory_func    # Function to create widget instances
+        self.title = title                  # Default window title
+```
 
 ## Registration Methods
 
-### @persistable Decorator
+### register_widget_type()
 ```python
-@persistable("my_widget", "My Custom Widget")
-class MyWidget(QWidget):
-    def __init__(self):
-        super().__init__()
-        # Widget implementation
+def register_widget_type(self, widget_type: str, factory_func: Callable, title: str = None)
 ```
-Automatic registration decorator for widget classes.
+Registers a widget type with the registry.
 
 **Parameters:**
-- `key: str` - Unique identifier for the widget type
-- `title: str` *(optional)* - Display title (defaults to generated title from class name)
-
-**Benefits:**
-- **Automatic Registration**: Widget registered immediately upon class definition
-- **Declarative Style**: Clear indication that class is dockable
-- **Title Generation**: Automatic title creation if not provided
-- **Zero Boilerplate**: No separate registration calls needed
-
-### register_widget_class()
-```python
-def register_widget_class(self, key: str, widget_class: type, title: str = None)
-```
-Registers a widget class for creation by the factory system.
-
-**Parameters:**
-- `key: str` - Unique identifier for the widget type
-- `widget_class: type` - The widget class to register
-- `title: str` *(optional, default=None)* - Display title for the widget
+- `widget_type: str` - Unique identifier for the widget type
+- `factory_func: Callable` - Function that creates widget instances
+- `title: str` *(optional)* - Default window title for instances
 
 **Returns:** None
 
-**Usage:**
+### register_instance()
 ```python
-# Register widget class
-registry.register_widget_class("text_editor", QTextEdit, "Text Editor")
-
-# Create widget using factory
-container = manager.widget_factory.create_floating_widget_from_key("text_editor")
+def register_instance(self, widget: QWidget, persistent_id: str = None)
 ```
-
-### register_widget_factory()
-```python
-def register_widget_factory(self, key: str, factory_func: Callable, title: str = None)
-```
-Registers a factory function for creating custom widgets.
+Registers an existing widget instance.
 
 **Parameters:**
-- `key: str` - Unique identifier for the widget type
-- `factory_func: Callable` - Function that creates and returns widget instance
-- `title: str` *(optional, default=None)* - Display title for the widget
+- `widget: QWidget` - The widget instance to register
+- `persistent_id: str` *(optional)* - Unique identifier for persistence
 
 **Returns:** None
 
-**Usage:**
+## Widget Management
+
+### create_widget()
 ```python
-# Register factory function
-def create_custom_widget():
-    widget = MyComplexWidget()
-    widget.setup_complex_configuration()
-    return widget
-
-registry.register_widget_factory("custom_widget", create_custom_widget, "Custom Widget")
-
-# Create widget using factory
-container = manager.widget_factory.create_floating_widget_from_key("custom_widget")
+def create_widget(self, widget_type: str) -> QWidget
 ```
-
-## Query Methods
-
-### get_factory_function()
-```python
-def get_factory_function(self, key: str) -> Callable | None
-```
-Returns the factory function for a registered widget key.
+Creates a new widget instance from a registered type.
 
 **Parameters:**
-- `key: str` - The widget key to look up
+- `widget_type: str` - The type identifier to create
 
-**Returns:** `Callable | None` - Factory function if found, None otherwise
+**Returns:** New widget instance
 
-### get_widget_title()
+### unregister_widget()
 ```python
-def get_widget_title(self, key: str) -> str | None
+def unregister_widget(self, widget: QWidget)
 ```
-Returns the display title for a registered widget key.
+Removes a widget instance from the registry.
 
 **Parameters:**
-- `key: str` - The widget key to look up
+- `widget: QWidget` - The widget to unregister
 
-**Returns:** `str | None` - Widget title if found, None otherwise
+**Returns:** None
 
-### is_registered()
+### get_registered_types()
 ```python
-def is_registered(self, key: str) -> bool
+def get_registered_types(self) -> List[str]
 ```
-Checks if a widget key is registered in the system.
+Gets a list of all registered widget types.
+
+**Returns:** List of type identifiers
+
+### find_widget_by_id()
+```python
+def find_widget_by_id(self, persistent_id: str) -> QWidget
+```
+Finds a widget instance by its persistent ID.
 
 **Parameters:**
-- `key: str` - The widget key to check
+- `persistent_id: str` - The ID to search for
 
-**Returns:** `bool` - True if registered, False otherwise
+**Returns:** Widget instance or None if not found
 
-### get_all_registered_keys()
+## Example Usage
+
+### Basic Registration
 ```python
-def get_all_registered_keys(self) -> list[str]
-```
-Returns a list of all registered widget keys.
+registry = WidgetRegistry()
 
-**Parameters:** None
-**Returns:** `list[str]` - List of all registered widget keys
-
-## Title Generation
-
-### Automatic Title Creation
-The registry automatically generates titles from class names when not provided:
-
-```python
-# Class name: MyComplexWidget
-# Generated title: "My Complex Widget"
-
-# Class name: XMLParser  
-# Generated title: "XML Parser"
-
-# Class name: HTMLEditor
-# Generated title: "HTML Editor"
-```
-
-**Algorithm:**
-1. Split camelCase/PascalCase into words
-2. Handle acronyms (XML, HTML, etc.) appropriately
-3. Capitalize each word
-4. Join with spaces
-
-## Integration with Factory System
-
-### Seamless Widget Creation
-The registry integrates seamlessly with the WidgetFactory:
-
-```python
-# Register widget
-@persistable("data_viewer", "Data Viewer")
-class DataViewer(QWidget):
-    pass
-
-# Create using factory (registry lookup happens automatically)
-container = manager.widget_factory.create_floating_widget_from_key("data_viewer")
-```
-
-### Persistence Support
-Registered widgets participate in layout serialization:
-
-```python
-# Widget created from registry
-container = manager.widget_factory.create_floating_widget_from_key("data_viewer")
-
-# Layout serialization includes registered widgets
-layout_data = manager.layout_serializer.save_layout_to_bytearray()
-
-# Restoration recreates widgets using registry
-manager.layout_serializer.load_layout_from_bytearray(layout_data)
-```
-
-## Usage Examples
-
-### Basic Registration with Decorator
-```python
-@persistable("log_viewer")  # Title auto-generated as "Log Viewer"
-class LogViewer(QWidget):
-    def __init__(self):
-        super().__init__()
-        self.setup_ui()
-
-# Widget is automatically registered and can be created
-container = manager.widget_factory.create_floating_widget_from_key("log_viewer")
-```
-
-### Custom Factory Function
-```python
-def create_configured_editor():
+# Register widget type
+def create_editor():
     editor = QTextEdit()
-    editor.setFont(QFont("Consolas", 12))
-    editor.setPlainText("// Welcome to the editor")
+    editor.setPlainText("New Editor")
     return editor
 
-# Register factory function
-registry.register_widget_factory(
-    "code_editor", 
-    create_configured_editor, 
-    "Code Editor"
+registry.register_widget_type(
+    widget_type="editor",
+    factory_func=create_editor,
+    title="Code Editor"
 )
 
-# Create pre-configured widget
-container = manager.widget_factory.create_floating_widget_from_key("code_editor")
+# Create instances
+editor1 = registry.create_widget("editor")
+editor2 = registry.create_widget("editor")
 ```
 
-### Multiple Registration Methods
+### Custom Widget Types
 ```python
-# Method 1: Decorator
-@persistable("simple_widget")
-class SimpleWidget(QLabel):
-    pass
+class ProjectExplorer(QTreeView):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("Project")
+        
+    def get_state(self):
+        return {
+            "expanded_paths": self.get_expanded_paths(),
+            "current_path": self.currentIndex().data()
+        }
+        
+    def restore_state(self, state):
+        self.expand_paths(state["expanded_paths"])
+        self.set_current_path(state["current_path"])
 
-# Method 2: Class registration
-registry.register_widget_class("button_widget", QPushButton, "Button")
+# Register with factory
+def create_explorer():
+    return ProjectExplorer()
 
-# Method 3: Factory function
-registry.register_widget_factory(
-    "complex_widget",
-    lambda: ComplexWidget(config=default_config),
-    "Complex Widget"
+registry.register_widget_type(
+    "project_explorer",
+    create_explorer,
+    "Project Explorer"
+)
+```
+
+### State Management
+```python
+# Register state handlers
+def get_editor_state(editor):
+    return {
+        "text": editor.toPlainText(),
+        "cursor": editor.textCursor().position()
+    }
+
+def restore_editor_state(editor, state):
+    editor.setPlainText(state["text"])
+    cursor = editor.textCursor()
+    cursor.setPosition(state["cursor"])
+    editor.setTextCursor(cursor)
+
+registry.register_state_handlers(
+    "editor",
+    get_editor_state,
+    restore_editor_state
 )
 
-# All can be created the same way
-for key in ["simple_widget", "button_widget", "complex_widget"]:
-    container = manager.widget_factory.create_floating_widget_from_key(key)
+# State is automatically handled during layout save/restore
 ```
 
-### Registry Inspection
+### Widget Lifecycle
 ```python
-# Check what widgets are registered
-all_keys = registry.get_all_registered_keys()
-print(f"Registered widgets: {all_keys}")
-
-# Get widget information
-for key in all_keys:
-    title = registry.get_widget_title(key)
-    print(f"{key}: {title}")
-
-# Check if specific widget is registered
-if registry.is_registered("data_viewer"):
-    container = manager.widget_factory.create_floating_widget_from_key("data_viewer")
-```
-
-## Best Practices
-
-### Widget Registration
-```python
-# Use descriptive keys
-@persistable("sql_query_editor", "SQL Query Editor")
-class SQLQueryEditor(QWidget):
-    pass
-
-# Provide meaningful titles
-registry.register_widget_class("file_browser", FileBrowser, "File Browser")
-
-# Use factory functions for complex setup
-def create_chart_widget():
-    widget = ChartWidget()
-    widget.load_default_settings()
-    widget.connect_to_data_source()
-    return widget
-
-registry.register_widget_factory("chart_widget", create_chart_widget, "Chart Widget")
-```
-
-### State Management Integration
-```python
-@persistable("stateful_widget", "Stateful Widget")
-class StatefulWidget(QWidget):
-    def get_dock_state(self):
-        """Widget state automatically saved during serialization"""
-        return {"current_data": self.current_data}
+# Track widget lifecycle
+def handle_widget_created(widget):
+    print(f"Widget created: {widget.windowTitle()}")
     
-    def set_dock_state(self, state):
-        """Widget state automatically restored during deserialization"""
-        self.current_data = state.get("current_data", default_data)
+def handle_widget_destroyed(widget):
+    print(f"Widget destroyed: {widget.windowTitle()}")
+    
+registry.widget_created.connect(handle_widget_created)
+registry.widget_destroyed.connect(handle_widget_destroyed)
 ```
 
-### Error Handling
+### Type Inheritance
 ```python
-# Check registration before creating widgets
-def create_widget_safely(key):
-    if not registry.is_registered(key):
-        print(f"Widget '{key}' is not registered")
-        return None
+# Base editor type
+registry.register_widget_type(
+    "text_editor",
+    lambda: QTextEdit(),
+    "Text Editor"
+)
+
+# Specialized editors
+def create_python_editor():
+    editor = registry.create_widget("text_editor")
+    editor.set_syntax("python")
+    return editor
     
+def create_markdown_editor():
+    editor = registry.create_widget("text_editor")
+    editor.set_syntax("markdown")
+    return editor
+    
+registry.register_widget_type("python_editor", create_python_editor)
+registry.register_widget_type("markdown_editor", create_markdown_editor)
+```
+
+### Instance Management
+```python
+# Register existing widget
+custom_widget = QWidget()
+registry.register_instance(custom_widget, "custom_widget_1")
+
+# Find registered widget
+widget = registry.find_widget_by_id("custom_widget_1")
+
+# Cleanup on close
+def handle_widget_closed():
+    registry.unregister_widget(custom_widget)
+    
+custom_widget.closed.connect(handle_widget_closed)
+```
+
+### Registration Validation
+```python
+def validate_registration(widget_type, factory_func):
+    # Verify unique type
+    if widget_type in registry.get_registered_types():
+        raise ValueError(f"Type {widget_type} already registered")
+        
+    # Test factory function
     try:
-        return manager.widget_factory.create_floating_widget_from_key(key)
+        widget = factory_func()
     except Exception as e:
-        print(f"Failed to create widget '{key}': {e}")
-        return None
+        raise ValueError(f"Factory function failed: {e}")
+        
+    # Verify widget type
+    if not isinstance(widget, QWidget):
+        raise TypeError("Factory must return QWidget")
+        
+    return True
+
+# Register with validation    
+if validate_registration("my_widget", create_widget):
+    registry.register_widget_type("my_widget", create_widget)
 ```

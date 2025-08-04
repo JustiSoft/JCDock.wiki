@@ -13,19 +13,16 @@ This wiki provides comprehensive API documentation for the JCDock docking framew
 ## Core API Classes
 
 ### [DockingManager](DockingManager)
-Central orchestrator with **modular controller architecture** that manages all docking operations, widget registration, layout persistence, and emits signals for layout changes. Features specialized controllers for drag-drop, serialization, rendering, and widget creation.
+Central orchestrator with **unified window creation API** that manages all docking operations, widget registration, layout persistence, and emits signals for layout changes. Features specialized positioning strategies and streamlined widget management.
 
 ### [DockPanel](DockPanel)
 Widget wrapper that provides docking capabilities to any QWidget, including title bars and docking controls.
 
 ### [DockContainer](DockContainer)
-Host containers with drag-and-drop support, visual overlays, and sophisticated tab/splitter management.
+Unified container solution supporting both main application windows and independent floating windows, with drag-and-drop support, visual overlays, and sophisticated tab/splitter management.
 
 ### [TearableTabWidget](TearableTabWidget)
 Enhanced tab widget that supports tear-out operations with visual feedback for detaching tabs into floating windows.
-
-### [DockContainer](DockContainer)
-Unified container solution for both main application windows and independent floating windows.
 
 ### [TitleBar](TitleBar)
 Custom title bar widget with comprehensive icon support, color customization, and window controls for floating dock roots and containers.
@@ -33,36 +30,36 @@ Custom title bar widget with comprehensive icon support, color customization, an
 ## Interaction and User Interface
 
 ### [DragDropController](DragDropController)
-**NEW**: Centralized coordinator for all drag and drop operations including window movement, tab dragging, overlay management, and drag proxy operations.
+Centralized coordinator for all drag and drop operations including window movement, tab dragging, overlay management, and drag proxy operations.
 
 ### [OverlayManager](OverlayManager)
-**NEW**: Manages overlay lifecycle, cleanup, and destruction to prevent memory leaks and phantom overlays during drag operations.
+Manages overlay lifecycle, cleanup, and destruction to prevent memory leaks and phantom overlays during drag operations.
 
 ### [DockingOverlay](DockingOverlay)
-**NEW**: Visual drop zone indicators during drag-and-drop operations with directional icons and preview areas.
+Visual drop zone indicators during drag-and-drop operations with directional icons and preview areas.
 
 ### [TabDragPreview](TabDragPreview)
-**NEW**: Floating transparent preview window that follows the mouse cursor during tab drag operations with custom rendering.
+Floating transparent preview window that follows the mouse cursor during tab drag operations with custom rendering.
 
 ### [WindowManager](WindowManager)
-**NEW**: Manages window stacking, geometry validation, and floating root creation with multi-monitor support and Z-order tracking.
+Manages window stacking, geometry validation, and floating root creation with multi-monitor support and Z-order tracking.
 
 ## Persistence and Serialization Architecture
 
 ### [LayoutSerializer](LayoutSerializer)
-**NEW**: Dedicated controller for layout serialization and deserialization with robust error handling, widget state persistence, and binary format efficiency.
+Dedicated controller for layout serialization and deserialization with robust error handling, widget state persistence, and binary format efficiency.
 
 ### [LayoutRenderer](LayoutRenderer)
-**NEW**: Specialized controller for rendering layout models into Qt widgets with dynamic border removal and optimized tab management.
+Specialized controller for rendering layout models into Qt widgets with dynamic border removal and optimized tab management.
 
 ### [WidgetFactory](WidgetFactory)
-**NEW**: Factory controller for creating dockable widgets and floating windows with position cascading and size normalization.
+Factory controller for creating dockable widgets and floating windows with position cascading and size normalization.
 
 ### [ModelUpdateEngine](ModelUpdateEngine)
-**NEW**: Engine for model updates, simplification, and cleanup after widget operations with proportional space redistribution.
+Engine for model updates, simplification, and cleanup after widget operations with proportional space redistribution.
 
 ### [WidgetRegistry](WidgetRegistry)
-**NEW**: Central registry for dockable widget types with @persistable decorator for automatic registration, factory function support, and seamless integration with the persistence system.
+Central registry for dockable widget types with @persistable decorator for automatic registration, factory function support, and seamless integration with the persistence system.
 
 ## Utility Classes
 

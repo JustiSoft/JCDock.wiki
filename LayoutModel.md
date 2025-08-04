@@ -2,296 +2,183 @@
 
 [← Back to Home](Home)
 
-Handles layout persistence and serialization using node-based hierarchies for reliable state restoration. **Enhanced with robust deserialization error handling.**
+The LayoutModel class (`src/JCDock/model/dock_model.py`) provides the core data structures for representing and persisting dock layouts. It uses a node-based hierarchy for reliable state restoration.
 
-## Overview
+## Core Components
 
-LayoutModel manages the hierarchical representation of the docking layout using a node-based structure. It provides methods for traversing, searching, and manipulating the layout tree, enabling reliable state restoration and layout operations.
+### Node Types
 
-**Recent Improvements:**
-- **Robust Deserialization**: Gracefully handles failed widget recreation without corrupting the layout tree
-- **Enhanced Error Recovery**: None filtering prevents corrupted nodes from being added to the layout
-- **Defensive Programming**: All traversal methods handle None nodes and incomplete structures
+#### WidgetNode
+Represents a single dockable widget in the layout.
 
-## Node Types
-
-### WidgetNode  
 ```python
-@dataclass
 class WidgetNode:
-    widget: DockPanel
-    id: uuid.UUID
+    def __init__(self, persistent_id: str, title: str = None):
+        self.persistent_id = persistent_id  # Unique widget identifier
+        self.title = title                 # Widget window title
+        self.state = None                  # Custom widget state data
 ```
-Represents a single, concrete DockPanel in the layout.
 
-**Properties:**
-- `widget: DockPanel` - The DockPanel instance
-- `id: uuid.UUID` - **UUID-based unique identifier** for node tracking and serialization
+#### TabGroupNode
+Represents a group of tabbed widgets.
 
-### TabGroupNode
 ```python
-@dataclass
 class TabGroupNode:
-    children: list[WidgetNode]
-    id: uuid.UUID
+    def __init__(self):
+        self.widgets = []      # List of WidgetNode instances
+        self.active_tab = 0    # Index of currently active tab
 ```
-Represents a QTabWidget that can only contain WidgetNodes.
 
-**Properties:**
-- `children: list[WidgetNode]` - List of widget nodes in the tab group
-- `id: uuid.UUID` - **UUID-based unique identifier** for node tracking and serialization
+#### SplitterNode
+Represents a split container with child nodes.
 
-### SplitterNode
 ```python
-@dataclass
 class SplitterNode:
-    orientation: Qt.Orientation
-    children: list[Union[TabGroupNode, SplitterNode]]
-    sizes: list[int]
-    id: uuid.UUID
+    def __init__(self, orientation=Qt.Horizontal):
+        self.orientation = orientation   # Qt.Horizontal or Qt.Vertical
+        self.children = []              # Child nodes (Widget, Tab, or Splitter)
+        self.sizes = []                 # Splitter position ratios
 ```
-Represents a QSplitter that can contain TabGroupNodes or other SplitterNodes.
 
-**Properties:**
-- `orientation: Qt.Orientation` - Horizontal or Vertical orientation
-- `children: list[Union[TabGroupNode, SplitterNode]]` - Child nodes
-- `sizes: list[int]` - Splitter sizes for each child
-- `id: uuid.UUID` - **UUID-based unique identifier** for node tracking and serialization
+## Layout Model Methods
 
-## UUID-Based Node Identification
-
-### Unique Node Tracking
-Every node in the layout model has a UUID-based identifier system:
-
-**Benefits:**
-- **Persistent Identity**: Nodes maintain identity across serialization/deserialization
-- **Collision-Free**: UUIDs eliminate identifier conflicts
-- **Tree Navigation**: Enables efficient node lookup and relationship tracking
-- **Debug Support**: Simplifies debugging with unique node identifiers
-
-**Usage:**
+### create_widget_node()
 ```python
-# Nodes automatically generate UUIDs
-widget_node = WidgetNode(widget=my_widget, id=uuid.uuid4())
-tab_group_node = TabGroupNode(children=[widget_node], id=uuid.uuid4())
-
-# UUID enables node tracking
-print(f"Node ID: {widget_node.id}")
-print(f"Tab Group ID: {tab_group_node.id}")
+def create_widget_node(self, persistent_id: str, title: str = None) -> WidgetNode
 ```
-
-## Constructor
-
-```python
-def __init__(self)
-```
-Initializes a new LayoutModel with an empty roots dictionary.
-
-**Parameters:** None
-
-## Root Management
-
-### register_widget()
-```python
-def register_widget(self, widget: DockPanel)
-```
-Legacy method - DockPanel instances should NOT be registered as floating windows. Use create_floating_window() in DockingManager instead.
+Creates a new widget node for the layout model.
 
 **Parameters:**
-- `widget: DockPanel` - The widget to register (deprecated usage)
+- `persistent_id: str` - Unique identifier for the widget
+- `title: str` *(optional)* - Window title for the widget
+
+**Returns:** New WidgetNode instance
+
+### create_tab_group()
+```python
+def create_tab_group(self) -> TabGroupNode
+```
+Creates a new tab group node.
+
+**Returns:** New TabGroupNode instance
+
+### create_splitter()
+```python
+def create_splitter(self, orientation=Qt.Horizontal) -> SplitterNode
+```
+Creates a new splitter node.
+
+**Parameters:**
+- `orientation` *(optional, default=Qt.Horizontal)* - Splitter orientation
+
+**Returns:** New SplitterNode instance
+
+### Layout Persistence Methods
+
+### add_widget_to_root()
+```python
+def add_widget_to_root(self, widget_node: WidgetNode, root_node: Union[TabGroupNode, SplitterNode])
+```
+Adds a widget node to a root container node.
+
+**Parameters:**
+- `widget_node: WidgetNode` - The widget node to add
+- `root_node: Union[TabGroupNode, SplitterNode]` - The root node to add to
 
 **Returns:** None
 
-### unregister_widget()
+### remove_widget_from_root()
 ```python
-def unregister_widget(self, widget: QWidget)
+def remove_widget_from_root(self, widget_node: WidgetNode, root_node: Union[TabGroupNode, SplitterNode])
 ```
-Removes a top-level widget (and its entire layout) from the model.
+Removes a widget node from its root container.
 
 **Parameters:**
-- `widget: QWidget` - The top-level widget to remove
+- `widget_node: WidgetNode` - The widget node to remove
+- `root_node: Union[TabGroupNode, SplitterNode]` - The root node to remove from
 
 **Returns:** None
 
-## Layout Information and Debugging
+## Example Usage
 
-### pretty_print()
+### Creating Layout Structure
 ```python
-def pretty_print(self, manager=None)
-```
-Outputs the current state of the entire layout model to the console for debugging.
-
-**Parameters:**
-- `manager` *(optional, default=None)* - DockingManager instance for active widget detection
-
-**Returns:** None
-
-## Widget Search and Traversal
-
-### find_host_info()
-```python
-def find_host_info(self, widget: DockPanel) -> tuple[TabGroupNode, AnyNode, QWidget] | tuple[None, None, None]
-```
-Finds all context for a given widget.
-
-**Parameters:**
-- `widget: DockPanel` - The widget to find
-
-**Returns:** `tuple` - (TabGroupNode hosting the widget, its parent node, top-level QWidget window) or (None, None, None) if not found
-
-### find_widget_node()
-```python
-def find_widget_node(self, root_node: AnyNode, target_widget) -> WidgetNode
-```
-Recursively searches through the node tree to find the WidgetNode that contains the specified target widget.
-
-**Parameters:**
-- `root_node: AnyNode` - The root node to start searching from
-- `target_widget` - The widget to find
-
-**Returns:** `WidgetNode` - The node containing the widget, or None if not found
-
-### find_widget_node_with_parent()
-```python
-def find_widget_node_with_parent(self, root_node: AnyNode, target_widget) -> tuple[WidgetNode, AnyNode]
-```
-Recursively searches through the node tree to find the WidgetNode and its parent node.
-
-**Parameters:**
-- `root_node: AnyNode` - The root node to start searching from
-- `target_widget` - The widget to find
-
-**Returns:** `tuple[WidgetNode, AnyNode]` - (widget_node, parent_node) or (None, None) if not found
-
-### get_all_widgets_from_node()
-```python
-def get_all_widgets_from_node(self, node: AnyNode) -> list[WidgetNode]
-```
-Recursively traverses a node and returns a flat list of all WidgetNodes within it.
-
-**Parameters:**
-- `node: AnyNode` - The node to traverse
-
-**Returns:** `list[WidgetNode]` - Flat list of all widget nodes in the subtree
-
-## Tree Manipulation
-
-### replace_node_in_tree()
-```python
-def replace_node_in_tree(self, root_node: AnyNode, old_node: AnyNode, new_node: AnyNode) -> bool
-```
-Recursively searches through the node tree and replaces old_node with new_node.
-
-**Parameters:**
-- `root_node: AnyNode` - The root node to start searching from
-- `old_node: AnyNode` - The node to replace
-- `new_node: AnyNode` - The replacement node
-
-**Returns:** `bool` - True if replacement was successful, False otherwise
-
-## Properties
-
-- `roots: dict[QWidget, AnyNode]` - Dictionary mapping top-level widgets to their root nodes
-
-## Type Definitions
-
-```python
-AnyNode = Union[SplitterNode, TabGroupNode, WidgetNode]
-```
-
-## Usage Example
-
-```python
-# Create layout model
 model = LayoutModel()
 
-# Find widget information
-tab_group, parent, window = model.find_host_info(my_widget)
-if tab_group:
-    print(f"Widget found in tab group with {len(tab_group.children)} tabs")
+# Create widget nodes
+editor = model.create_widget_node("editor", "Code Editor")
+explorer = model.create_widget_node("explorer", "Project Explorer")
+output = model.create_widget_node("output", "Output")
 
-# Get all widgets in a subtree
-all_widgets = model.get_all_widgets_from_node(root_node)
-print(f"Found {len(all_widgets)} widgets in layout")
+# Create tab group for output panels
+output_tabs = model.create_tab_group()
+model.add_widget_to_root(output, output_tabs)
 
-# Debug layout state
-model.pretty_print(manager)
+# Create horizontal splitter for main layout
+main_split = model.create_splitter(Qt.Horizontal)
+model.add_widget_to_root(explorer, main_split)
+model.add_widget_to_root(editor, main_split)
+
+# Add output tabs to vertical splitter
+vsplit = model.create_splitter(Qt.Vertical)
+model.add_widget_to_root(editor, vsplit)
+model.add_widget_to_root(output_tabs, vsplit)
 ```
 
-## Layered Data Format
-
-### Storage Architecture
-The layout model uses a sophisticated layered storage format for persistence:
-
-**Format Structure:**
-```ini
-[layout]
-data = gASV1AEAAAAAAABdlCh9lCiMBWNsYXN...  # Base64-encoded binary data
-
-[metadata]
-version = 1.0
-application = JCDock Test Application
-timestamp = 2025-07-31 21:14:14
-```
-
-**Layer Components:**
-- **Binary Data Layer**: Pickled Python objects for efficient serialization of layout structure
-- **Metadata Layer**: Human-readable INI format with version, application, and timestamp information
-- **State Isolation**: Widget internal state separated from layout structure for modularity
-
-**Benefits:**
-- **Efficiency**: Binary serialization significantly faster than text formats
-- **Reliability**: Native Python object serialization reduces format errors
-- **Debuggability**: Human-readable metadata aids in troubleshooting
-- **Versioning**: Version tracking enables migration between format versions
-
-### Data Format Evolution
+### Layout Traversal
 ```python
-# Legacy JSON format (deprecated)
-{
-    "windows": [...],
-    "widgets": [...],
-    "layout_tree": {...}
+def visit_layout(node, depth=0):
+    indent = "  " * depth
+    
+    if isinstance(node, WidgetNode):
+        print(f"{indent}Widget: {node.title} ({node.persistent_id})")
+    elif isinstance(node, TabGroupNode):
+        print(f"{indent}Tab Group:")
+        for widget in node.widgets:
+            visit_layout(widget, depth + 1)
+    elif isinstance(node, SplitterNode):
+        print(f"{indent}Splitter ({node.orientation}):")
+        for child in node.children:
+            visit_layout(child, depth + 1)
+
+# Traverse layout structure
+visit_layout(main_split)
+```
+
+### Widget State Management
+```python
+# Save custom widget state
+editor_node = model.create_widget_node("editor")
+editor_node.state = {
+    "cursor_position": 150,
+    "scroll_position": 500,
+    "selected_line": 25
 }
 
-# Current layered format
-# - Binary data: Pickle-serialized layout nodes
-# - Metadata: Human-readable session information
-# - State data: Widget-specific state dictionaries
+# Restore state during layout loading
+def restore_editor(node):
+    if isinstance(node, WidgetNode) and node.persistent_id == "editor":
+        editor = create_editor()
+        if node.state:
+            editor.setCursorPosition(node.state["cursor_position"])
+            editor.setScrollPosition(node.state["scroll_position"])
+            editor.setSelectedLine(node.state["selected_line"])
+        return editor
 ```
 
-## Serialization and Deserialization
+### Layout Validation
+```python
+def validate_layout(node):
+    if isinstance(node, WidgetNode):
+        return bool(node.persistent_id)
+    elif isinstance(node, TabGroupNode):
+        return len(node.widgets) > 0 and all(validate_layout(w) for w in node.widgets)
+    elif isinstance(node, SplitterNode):
+        return (len(node.children) > 1 and 
+                all(validate_layout(c) for c in node.children) and
+                len(node.sizes) == len(node.children))
+    return False
 
-### Enhanced Error Handling
-The layout serialization system now includes robust error handling for widget recreation failures:
-
-- **Graceful Degradation**: Failed widget deserialization returns `None` instead of corrupt nodes
-- **Tree Integrity**: None values are filtered out during node tree construction
-- **Defensive Traversal**: All search and traversal methods handle incomplete node structures
-- **Recovery Mode**: Layout loading continues even when individual widgets fail to recreate
-
-### Deserialization Process
-1. **Format Detection**: Automatically detects binary vs. legacy JSON formats
-2. **Widget Factory Lookup**: Attempts to recreate widgets using registered factory functions
-3. **Fallback Handling**: Returns `None` for widgets that cannot be recreated
-4. **Node Filtering**: Removes `None` values from children lists during node construction
-5. **Tree Validation**: Ensures only valid nodes are added to the layout hierarchy
-6. **UUID Restoration**: Restores node UUIDs for persistent identity tracking
-
-**Enhanced Features:**
-- **Partial Restoration**: Layout loading continues despite individual widget failures
-- **State Recovery**: Widget-specific state restored via `set_dock_state()` methods
-- **Window Geometry**: Window positions, sizes, and maximized state preserved
-- **Splitter Sizes**: Proportional splitter sizing maintained across sessions
-
-This ensures that corrupt or incomplete layout data doesn't crash the application and allows partial layout restoration.
-
-## Usage Notes
-
-- The model uses a tree structure to represent nested layouts
-- Each node has a unique UUID for identification
-- SplitterNodes can contain other SplitterNodes or TabGroupNodes
-- TabGroupNodes can only contain WidgetNodes
-- The model supports arbitrary nesting of splitters and tab groups
-- All search operations are recursive and handle incomplete structures gracefully
-- **New**: Deserialization failures are isolated and don't corrupt the entire layout
+# Validate layout structure
+is_valid = validate_layout(main_split)
+```
