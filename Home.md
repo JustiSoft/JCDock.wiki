@@ -4,6 +4,12 @@
 
 This wiki provides comprehensive API documentation for the JCDock docking framework. Click on any class below to view its detailed method definitions and parameter descriptions.
 
+## Documentation Structure
+
+- **[README.md](../README.md)**: Basic introduction with features and getting started
+- **wiki/** (this directory): Detailed API documentation with method reference
+- **[CLAUDE.md](../CLAUDE.md)**: Development context for tooling assistance
+
 ## Core API Classes
 
 ### [DockingManager](DockingManager)
@@ -18,8 +24,8 @@ Host containers with drag-and-drop support, visual overlays, and sophisticated t
 ### [TearableTabWidget](TearableTabWidget)
 Enhanced tab widget that supports tear-out operations with visual feedback for detaching tabs into floating windows.
 
-### [FloatingDockRoot](FloatingDockRoot)
-Unified container solution for both main application windows and independent floating windows. **Replaces the deprecated MainDockWindow class.**
+### [DockContainer](DockContainer)
+Unified container solution for both main application windows and independent floating windows.
 
 ### [TitleBar](TitleBar)
 Custom title bar widget with comprehensive icon support, color customization, and window controls for floating dock roots and containers.
@@ -56,7 +62,7 @@ Custom title bar widget with comprehensive icon support, color customization, an
 **NEW**: Engine for model updates, simplification, and cleanup after widget operations with proportional space redistribution.
 
 ### [WidgetRegistry](WidgetRegistry)
-**NEW**: Central registry for dockable widget types with @dockable decorator for automatic registration, factory function support, and seamless integration with the persistence system.
+**NEW**: Central registry for dockable widget types with @persistable decorator for automatic registration, factory function support, and seamless integration with the persistence system.
 
 ## Utility Classes
 

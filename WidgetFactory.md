@@ -140,7 +140,7 @@ if factory_func:
 
 **Features:**
 - **Factory Functions**: Uses registered creation functions
-- **@dockable Decorator**: Supports decorator-registered widgets
+- **@persistable Decorator**: Supports decorator-registered widgets
 - **Class Registration**: Handles both class and factory-based registration
 - **Error Handling**: Graceful failure for unregistered widget types
 
@@ -258,7 +258,7 @@ The factory handles various error conditions:
 ### Widget Registration
 ```python
 # Register widgets before creating them
-@dockable("my_widget", "My Widget")
+@persistable("my_widget", "My Widget")
 class MyWidget(QWidget):
     pass
 

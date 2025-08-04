@@ -290,6 +290,6 @@ title_bar.close_button.clicked.connect(custom_close_handler)
 ## Related Components
 
 - **[IconCache](IconCache.md)** - Icon loading, caching, and theming system
-- **[FloatingDockRoot](FloatingDockRoot.md)** - Primary container using title bars
+- **[DockContainer](DockContainer.md)** - Primary container using title bars
 - **[DockContainer](DockContainer.md)** - Container integration and color theming
 - **[DockingManager](DockingManager.md)** - Live move coordination and container management

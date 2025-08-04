@@ -51,11 +51,11 @@ if manager.state == DockingState.IDLE:
     pass
 
 # Use convenience methods
-if manager.is_idle():
+if manager.:
     # Manager is ready for new operations
     pass
 
-if manager.is_user_interacting():
+if manager.:
     # User is dragging or resizing
     pass
 ```
@@ -65,7 +65,7 @@ if manager.is_user_interacting():
 The DockingManager implements a robust state machine using these states to ensure predictable operation flow and prevent phantom overlays:
 
 ### Core State Management
-- **Centralized Control**: All state transitions go through `_set_state()` method
+- **Centralized Control**: All state transitions go through `` method
 - **Event Filtering**: Master `eventFilter()` blocks Qt events during non-IDLE states
 - **Predictable Flow**: Each operation has defined entry/exit states
 - **Debug Support**: Optional console output shows all state transitions
@@ -94,10 +94,10 @@ The state machine eliminates phantom overlays by:
 - **Hit Test Control**: Cache only considers valid targets during drag states
 
 ### Enhanced Coordination Features
-- **Window Stacking Control**: `is_user_interacting()` prevents window stacking during operations
-- **Render Coordination**: `is_rendering()` blocks operations during layout updates
-- **User Interaction Detection**: `is_idle()` ensures system is ready for new operations
-- **Focus Management**: Separate `_is_updating_focus` flag prevents GDI conflicts
+- **Window Stacking Control**: `` prevents window stacking during operations
+- **Render Coordination**: `` blocks operations during layout updates
+- **User Interaction Detection**: `` ensures system is ready for new operations
+- **Focus Management**: Separate `` flag prevents GDI conflicts
 
 ### Best Practices
 ```python
@@ -105,12 +105,12 @@ The state machine eliminates phantom overlays by:
 manager.set_debug_mode(True)  # Shows "STATE: idle -> rendering"
 
 # Check state before operations
-if manager.is_idle():
+if manager.:
     # Safe to start new operation
     manager.dock_widget(widget, container, "center")
 
 # Monitor user interaction
-if manager.is_user_interacting():
+if manager.:
     # User is actively dragging/resizing - defer operations
     pass
 ```

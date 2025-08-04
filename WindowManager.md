@@ -139,15 +139,15 @@ Ensures windows maintain minimum visibility while allowing cross-monitor positio
 
 ### Floating Root Creation
 
-#### `create_new_floating_root() -> FloatingDockRoot`
+#### `create_new_floating_root() -> DockContainer`
 
 Creates, registers, and shows a new floating root window for secondary docking areas.
 
 **Returns:**
-- `FloatingDockRoot` - The newly created floating root window
+- `DockContainer` - The newly created floating root window
 
 **Creation Process:**
-1. Instantiates new `FloatingDockRoot` with appropriate configuration
+1. Instantiates new `DockContainer` with appropriate configuration
 2. Registers as dock area with the DockingManager
 3. Shows, raises, and activates the new window
 4. Brings to front in the window stack
@@ -207,7 +207,7 @@ Efficient geometry validation:
 geometry = QRect(x, y, width, height)
 validated_geometry = window_manager.validate_window_geometry(geometry)
 
-floating_window = FloatingDockRoot(manager, title="Custom Window")
+floating_window = DockContainer(manager, show_title_bar=True, window_title="Custom Window")
 floating_window.setGeometry(validated_geometry)
 floating_window.show()
 
@@ -258,6 +258,6 @@ Comprehensive edge case handling:
 ## Related Components
 
 - **[DockingManager](DockingManager.md)** - Central coordination and window stack management
-- **[FloatingDockRoot](FloatingDockRoot.md)** - Floating windows managed by this system
+- **[DockContainer](DockContainer.md)** - Floating windows managed by this system
 - **[HitTestCache](HitTestCache.md)** - Cache invalidation coordination for Z-order changes
 - **[DragDropController](DragDropController.md)** - Window positioning during drag operations

@@ -25,7 +25,7 @@ Initializes the docking manager with specialized controllers, performance monito
 
 ## State Management Methods
 
-### is_idle()
+### 
 ```python
 def is_idle(self) -> bool
 ```
@@ -34,7 +34,7 @@ Check if the docking manager is in the idle state.
 **Parameters:** None  
 **Returns:** `bool` - True if in IDLE state, False otherwise
 
-### is_rendering()
+### 
 ```python
 def is_rendering(self) -> bool
 ```
@@ -43,7 +43,7 @@ Check if the docking manager is currently rendering layouts.
 **Parameters:** None  
 **Returns:** `bool` - True if in RENDERING state, False otherwise
 
-### is_user_interacting()
+### 
 ```python
 def is_user_interacting(self) -> bool
 ```

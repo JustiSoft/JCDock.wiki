@@ -2,24 +2,24 @@
 
 [← Back to Home](Home)
 
-Central registry for dockable widget types with class-based and factory-based widget registration. **Features @dockable decorator for automatic registration and default title management.**
+Central registry for dockable widget types with class-based and factory-based widget registration. **Features @persistable decorator for automatic registration and default title management.**
 
 ## Overview
 
-WidgetRegistry is a centralized system for managing dockable widget types in JCDock. It supports multiple registration methods including class-based registration, factory function registration, and the convenient @dockable decorator for automatic registration.
+WidgetRegistry is a centralized system for managing dockable widget types in JCDock. It supports multiple registration methods including class-based registration, factory function registration, and the convenient @persistable decorator for automatic registration.
 
 **Key Features:**
 - **Multiple Registration Methods**: Class-based, factory-based, and decorator-based registration
-- **@dockable Decorator**: Automatic registration with simple decoration
+- **@persistable Decorator**: Automatic registration with simple decoration
 - **Default Title Management**: Automatic title generation from class names
 - **Factory Function Support**: Custom widget creation logic
 - **Persistence Integration**: Seamless integration with layout serialization system
 
 ## Registration Methods
 
-### @dockable Decorator
+### @persistable Decorator
 ```python
-@dockable("my_widget", "My Custom Widget")
+@persistable("my_widget", "My Custom Widget")
 class MyWidget(QWidget):
     def __init__(self):
         super().__init__()
@@ -159,7 +159,7 @@ The registry integrates seamlessly with the WidgetFactory:
 
 ```python
 # Register widget
-@dockable("data_viewer", "Data Viewer")
+@persistable("data_viewer", "Data Viewer")
 class DataViewer(QWidget):
     pass
 
@@ -185,7 +185,7 @@ manager.layout_serializer.load_layout_from_bytearray(layout_data)
 
 ### Basic Registration with Decorator
 ```python
-@dockable("log_viewer")  # Title auto-generated as "Log Viewer"
+@persistable("log_viewer")  # Title auto-generated as "Log Viewer"
 class LogViewer(QWidget):
     def __init__(self):
         super().__init__()
@@ -217,7 +217,7 @@ container = manager.widget_factory.create_floating_widget_from_key("code_editor"
 ### Multiple Registration Methods
 ```python
 # Method 1: Decorator
-@dockable("simple_widget")
+@persistable("simple_widget")
 class SimpleWidget(QLabel):
     pass
 
@@ -257,7 +257,7 @@ if registry.is_registered("data_viewer"):
 ### Widget Registration
 ```python
 # Use descriptive keys
-@dockable("sql_query_editor", "SQL Query Editor")
+@persistable("sql_query_editor", "SQL Query Editor")
 class SQLQueryEditor(QWidget):
     pass
 
@@ -276,7 +276,7 @@ registry.register_widget_factory("chart_widget", create_chart_widget, "Chart Wid
 
 ### State Management Integration
 ```python
-@dockable("stateful_widget", "Stateful Widget")
+@persistable("stateful_widget", "Stateful Widget")
 class StatefulWidget(QWidget):
     def get_dock_state(self):
         """Widget state automatically saved during serialization"""
