@@ -766,6 +766,249 @@ Qt event handler for close events, manages container cleanup and widget migratio
 
 **Returns:** None
 
+## Toolbar Management
+
+DockContainer provides comprehensive toolbar support similar to QMainWindow, with enhanced features for layout persistence and multi-area management.
+
+### addToolBar()
+```python
+def addToolBar(self, toolbar_or_title, area=Qt.TopToolBarArea) -> QToolBar
+```
+Adds a toolbar to the container with support for both toolbar instances and string titles.
+
+**Parameters:**
+- `toolbar_or_title` - Either a QToolBar instance or string title for a new toolbar
+- `area: Qt.ToolBarArea` *(optional, default=Qt.TopToolBarArea)* - Toolbar area (TopToolBarArea, BottomToolBarArea, LeftToolBarArea, RightToolBarArea)
+
+**Returns:** `QToolBar` - The toolbar that was added
+
+**Features:**
+- Automatic toolbar creation from string titles
+- Multi-area support (top, bottom, left, right)
+- Integration with layout persistence system
+- Automatic parent management
+
+**Example:**
+```python
+# Create toolbar from title
+file_toolbar = container.addToolBar("File Operations")
+file_toolbar.addAction("Open")
+file_toolbar.addAction("Save")
+
+# Add existing toolbar to specific area
+custom_toolbar = QToolBar("Custom Tools")
+container.addToolBar(custom_toolbar, Qt.BottomToolBarArea)
+```
+
+### addToolBarBreak()
+```python
+def addToolBarBreak(self, area=Qt.TopToolBarArea)
+```
+Adds a toolbar break to create a new row (top/bottom areas) or column (left/right areas) for subsequent toolbars.
+
+**Parameters:**
+- `area: Qt.ToolBarArea` *(optional, default=Qt.TopToolBarArea)* - Area where to add the break
+
+**Returns:** None
+
+**Usage:**
+```python
+container.addToolBar("Toolbar 1")  # First row
+container.addToolBar("Toolbar 2")  # Same row
+container.addToolBarBreak()         # Create break
+container.addToolBar("Toolbar 3")  # New row
+```
+
+### removeToolBar()
+```python
+def removeToolBar(self, toolbar)
+```
+Removes a toolbar from the container and rebuilds the area layout.
+
+**Parameters:**
+- `toolbar: QToolBar` - Toolbar instance to remove
+
+**Returns:** None
+
+**Features:**
+- Automatic cleanup of parent relationships
+- Layout rebuilding to eliminate gaps
+- Break tracking system updates
+- Area visibility management
+
+### insertToolBar()
+```python  
+def insertToolBar(self, before_toolbar, new_toolbar_or_title) -> QToolBar
+```
+Inserts a toolbar before an existing toolbar with precise positioning control.
+
+**Parameters:**
+- `before_toolbar: QToolBar` - Existing toolbar to insert before
+- `new_toolbar_or_title` - QToolBar instance or string title for new toolbar
+
+**Returns:** `QToolBar` - The toolbar that was inserted
+
+**Features:**
+- Maintains toolbar sequence order
+- Automatic area detection
+- Fallback handling if before_toolbar not found
+
+**Example:**
+```python
+main_toolbar = container.addToolBar("Main")
+edit_toolbar = container.addToolBar("Edit")
+# Insert between existing toolbars
+format_toolbar = container.insertToolBar(edit_toolbar, "Formatting")
+```
+
+### insertToolBarBreak()
+```python
+def insertToolBarBreak(self, before_toolbar)
+```
+Inserts a toolbar break before an existing toolbar to force layout restructuring.
+
+**Parameters:**
+- `before_toolbar: QToolBar` - Toolbar to insert break before
+
+**Returns:** None
+
+**Use Case:** Reorganize existing toolbar layouts without removing/re-adding toolbars.
+
+### toolBars()
+```python
+def toolBars(self, area=None) -> List[QToolBar]
+```
+Retrieves list of toolbars, optionally filtered by area.
+
+**Parameters:**
+- `area: Qt.ToolBarArea` *(optional, default=None)* - Area to filter by, or None for all toolbars
+
+**Returns:** `List[QToolBar]` - List of toolbar instances
+
+**Examples:**
+```python
+all_toolbars = container.toolBars()                    # All toolbars
+top_toolbars = container.toolBars(Qt.TopToolBarArea)   # Top area only
+bottom_toolbars = container.toolBars(Qt.BottomToolBarArea)  # Bottom area only
+```
+
+### toolBarArea()
+```python
+def toolBarArea(self, toolbar) -> Qt.ToolBarArea
+```
+Determines which area contains the specified toolbar.
+
+**Parameters:**
+- `toolbar: QToolBar` - Toolbar to locate
+
+**Returns:** `Qt.ToolBarArea` - Area containing the toolbar, or None if not found
+
+**Usage:**
+```python
+toolbar = container.addToolBar("Test")
+area = container.toolBarArea(toolbar)
+if area == Qt.TopToolBarArea:
+    print("Toolbar is in top area")
+```
+
+### toolBarBreak()
+```python
+def toolBarBreak(self, toolbar) -> bool
+```
+Checks if there is a toolbar break before the specified toolbar.
+
+**Parameters:**
+- `toolbar: QToolBar` - Toolbar to check
+
+**Returns:** `bool` - True if there's a break before this toolbar
+
+## Toolbar Features and Capabilities
+
+### Multi-Area Layout Support
+DockContainer supports all four standard toolbar areas:
+- **Top Area** (`Qt.TopToolBarArea`): Horizontal toolbars above content
+- **Bottom Area** (`Qt.BottomToolBarArea`): Horizontal toolbars below content  
+- **Left Area** (`Qt.LeftToolBarArea`): Vertical toolbars to the left
+- **Right Area** (`Qt.RightToolBarArea`): Vertical toolbars to the right
+
+### Toolbar Break System
+- **Breaks create new rows/columns** within toolbar areas
+- **Automatic layout management** rebuilds areas when breaks are added/removed
+- **Persistent break tracking** maintains layout across sessions
+
+### Layout Persistence Integration
+- **Automatic serialization** of toolbar positions and breaks
+- **State preservation** including visibility and orientation
+- **Robust restoration** with fallback handling for missing toolbars
+
+### Advanced Usage Examples
+
+#### Dynamic Toolbar Management
+```python
+from PySide6.QtWidgets import QToolBar, QAction
+from PySide6.QtCore import Qt
+
+# Create container with toolbar support
+container = DockContainer(manager=manager, show_title_bar=True)
+
+# Build comprehensive toolbar layout
+file_toolbar = container.addToolBar("File")
+file_toolbar.addAction("New")
+file_toolbar.addAction("Open") 
+file_toolbar.addAction("Save")
+
+edit_toolbar = container.addToolBar("Edit")
+edit_toolbar.addAction("Cut")
+edit_toolbar.addAction("Copy")
+edit_toolbar.addAction("Paste")
+
+# Create new row for formatting tools
+container.addToolBarBreak()
+format_toolbar = container.addToolBar("Format")
+format_toolbar.addAction("Bold")
+format_toolbar.addAction("Italic")
+
+# Add bottom toolbar area
+view_toolbar = container.addToolBar("View", Qt.BottomToolBarArea)
+view_toolbar.addAction("Zoom In")
+view_toolbar.addAction("Zoom Out")
+```
+
+#### Toolbar Reorganization
+```python
+# Get all toolbars and reorganize
+all_toolbars = container.toolBars()
+for toolbar in all_toolbars:
+    current_area = container.toolBarArea(toolbar)
+    print(f"Toolbar '{toolbar.windowTitle()}' is in area {current_area}")
+
+# Insert new toolbar between existing ones
+main_toolbar = container.toolBars(Qt.TopToolBarArea)[0]
+new_toolbar = container.insertToolBar(main_toolbar, "Priority Tools")
+
+# Add break before specific toolbar
+container.insertToolBarBreak(new_toolbar)
+```
+
+#### Conditional Toolbar Management
+```python
+# Context-sensitive toolbar management
+def update_toolbars_for_mode(container, mode):
+    if mode == "edit":
+        # Show edit toolbars
+        edit_toolbar = container.addToolBar("Edit Mode")
+        edit_toolbar.addAction("Edit Action")
+    elif mode == "view":
+        # Remove edit toolbars, add view toolbars
+        edit_toolbars = [tb for tb in container.toolBars() 
+                        if "Edit" in tb.windowTitle()]
+        for toolbar in edit_toolbars:
+            container.removeToolBar(toolbar)
+            
+        view_toolbar = container.addToolBar("View Mode")
+        view_toolbar.addAction("View Action")
+```
+
 ## Properties
 
 - `manager` - Reference to the DockingManager
@@ -775,3 +1018,5 @@ Qt event handler for close events, manages container cleanup and widget migratio
 - `overlay` - DockingOverlay for visual feedback
 - `contained_widgets` - List of widgets currently hosted by this container
 - `parent_container` - Reference to parent container (if nested)
+- `_toolbars` - Dictionary mapping area names to toolbar lists
+- `_toolbar_breaks` - Dictionary tracking toolbar break sequences per area

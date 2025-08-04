@@ -97,6 +97,179 @@ manager.register_instance_state_handlers(
 )
 ```
 
+## Toolbar Persistence
+
+LayoutSerializer provides comprehensive toolbar state persistence, maintaining toolbar positions, breaks, and configurations across application sessions.
+
+### _serialize_toolbar_state()
+```python
+def _serialize_toolbar_state(self, container) -> dict
+```
+**INTERNAL METHOD** - Serializes complete toolbar state for a DockContainer including positions, breaks, and visibility.
+
+**Parameters:**
+- `container: DockContainer` - Container whose toolbar state should be serialized
+
+**Returns:** `dict` - Serialized toolbar state with area-based organization
+
+**Serialized Data Structure:**
+```python
+{
+    'top': [
+        {'type': 'TOOLBAR', 'title': 'File', 'object_name': 'file_toolbar', 'visible': True, 'orientation': 1},
+        {'type': 'TOOLBAR', 'title': 'Edit', 'object_name': 'edit_toolbar', 'visible': True, 'orientation': 1},
+        {'type': 'BREAK'},
+        {'type': 'TOOLBAR', 'title': 'Format', 'object_name': 'format_toolbar', 'visible': False, 'orientation': 1}
+    ],
+    'bottom': [
+        {'type': 'TOOLBAR', 'title': 'Status', 'object_name': 'status_toolbar', 'visible': True, 'orientation': 1}
+    ]
+}
+```
+
+**Features:**
+- **Area-based organization**: Toolbars grouped by area (top, bottom, left, right)
+- **Break preservation**: BREAK entries maintain toolbar row/column structure
+- **Metadata capture**: Title, object name, visibility, and orientation for each toolbar
+- **Sparse storage**: Only areas with content are included in serialization
+
+### _deserialize_toolbar_state()
+```python
+def _deserialize_toolbar_state(self, container, toolbar_state: dict)
+```
+**INTERNAL METHOD** - Restores toolbar state for a DockContainer with robust error handling and cleanup.
+
+**Parameters:**
+- `container: DockContainer` - Target container for toolbar restoration
+- `toolbar_state: dict` - Previously serialized toolbar state data
+
+**Returns:** None
+
+**Restoration Process:**
+1. **Cleanup Phase**: Removes all existing toolbars from container
+2. **Area Processing**: Processes each area (top, bottom, left, right) sequentially
+3. **Item Restoration**: Recreates toolbars and breaks in original sequence
+4. **State Application**: Applies visibility, orientation, and metadata
+
+**Features:**
+- **Graceful cleanup**: Safely removes existing toolbars before restoration
+- **Sequential processing**: Maintains toolbar order within each area
+- **Break restoration**: Recreates toolbar breaks to preserve layout structure
+- **Fallback handling**: Continues processing even if individual toolbars fail
+- **Area mapping**: Converts area names to Qt.ToolBarArea enums
+
+### Toolbar Persistence Integration
+
+Toolbar persistence is automatically integrated into the main layout serialization workflow:
+
+```python
+# Automatic toolbar serialization during layout save
+def save_layout_to_bytearray(self) -> bytearray:
+    # ... other serialization code ...
+    if hasattr(container, '_toolbars'):  # Check for toolbar support
+        container_data['toolbar_state'] = self._serialize_toolbar_state(container)
+    # ... continue serialization ...
+
+# Automatic toolbar restoration during layout load  
+def load_layout_from_bytearray(self, data: bytearray):
+    # ... other restoration code ...
+    if 'toolbar_state' in container_data:
+        self._deserialize_toolbar_state(container, container_data['toolbar_state'])
+    # ... continue restoration ...
+```
+
+## Toolbar State Data Format
+
+### Individual Toolbar Entry
+```python
+{
+    'type': 'TOOLBAR',           # Entry type (TOOLBAR or BREAK)
+    'title': 'File Operations',  # Toolbar window title
+    'object_name': 'file_tb',    # QObject name for identification
+    'visible': True,             # Visibility state
+    'orientation': 1             # Qt.Orientation value (1=Horizontal, 2=Vertical)
+}
+```
+
+### Toolbar Break Entry
+```python
+{
+    'type': 'BREAK'             # Indicates a toolbar break (new row/column)
+}
+```
+
+### Complete State Example
+```python
+toolbar_state = {
+    'top': [
+        {'type': 'TOOLBAR', 'title': 'File', 'object_name': 'file_toolbar', 'visible': True, 'orientation': 1},
+        {'type': 'TOOLBAR', 'title': 'Edit', 'object_name': 'edit_toolbar', 'visible': True, 'orientation': 1},
+        {'type': 'BREAK'},
+        {'type': 'TOOLBAR', 'title': 'Format', 'object_name': 'format_toolbar', 'visible': False, 'orientation': 1}
+    ],
+    'bottom': [
+        {'type': 'TOOLBAR', 'title': 'Status', 'object_name': 'status_toolbar', 'visible': True, 'orientation': 1}
+    ],
+    'left': [],    # Empty areas can be omitted or included as empty lists
+    'right': []
+}
+```
+
+## Toolbar Persistence Features
+
+### Comprehensive State Capture
+- **Toolbar Metadata**: Title, object name, visibility, orientation
+- **Layout Structure**: Breaks, area assignments, sequential ordering
+- **Multi-Area Support**: All four toolbar areas (top, bottom, left, right)
+- **Sparse Serialization**: Only areas with content are stored
+
+### Robust Restoration
+- **Cleanup Strategy**: Removes existing toolbars before restoration
+- **Error Tolerance**: Continues processing even if individual items fail
+- **Sequential Integrity**: Maintains original toolbar and break sequence
+- **Area Validation**: Validates area names and provides fallbacks
+
+### Integration with Layout System
+- **Automatic Processing**: No manual calls required - integrated into save/load workflow
+- **Container Detection**: Automatically detects containers with toolbar support
+- **State Synchronization**: Toolbar state saved/restored alongside widget layouts
+
+## Usage Examples
+
+### Manual Toolbar State Operations
+```python
+# Access toolbar serialization (typically not needed - automatic)
+serializer = LayoutSerializer(manager)
+
+# Serialize current toolbar state
+toolbar_data = serializer._serialize_toolbar_state(container)
+print(f"Serialized {len(toolbar_data)} toolbar areas")
+
+# Restore toolbar state (typically not needed - automatic)
+serializer._deserialize_toolbar_state(container, saved_toolbar_data)
+```
+
+### Toolbar Persistence Workflow
+```python
+# Normal workflow - toolbar persistence is automatic
+manager = DockingManager()
+container = DockContainer(manager=manager)
+
+# Add toolbars
+file_toolbar = container.addToolBar("File")
+edit_toolbar = container.addToolBar("Edit") 
+container.addToolBarBreak()
+format_toolbar = container.addToolBar("Format")
+
+# Save layout (toolbars included automatically)
+layout_data = manager.save_layout_to_bytearray()
+
+# ... application restart ...
+
+# Restore layout (toolbars restored automatically)
+manager.load_layout_from_bytearray(layout_data)
+```
+
 ## Error Handling and Recovery
 
 ### Robust Deserialization
