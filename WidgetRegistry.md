@@ -2,7 +2,7 @@
 
 [← Back to Home](Home)
 
-The WidgetRegistry class (`src/JCDock/core/widget_registry.py`) provides centralized widget registration and lifecycle management. It handles widget type registration, instance tracking, and state persistence.
+The WidgetRegistry class (`src/JCDock/core/widget_registry.py`) provides centralized widget registration and lifecycle management using the `@persistable` decorator. It handles automatic widget type registration, instance tracking, and state persistence for layout restoration.
 
 ## Core Components
 
@@ -87,154 +87,179 @@ Finds a widget instance by its persistent ID.
 
 **Returns:** Widget instance or None if not found
 
-## Example Usage
+## Primary Usage: @persistable Decorator
 
-### Basic Registration
+### Basic Widget Registration
 ```python
-registry = WidgetRegistry()
+from JCDock import persistable, get_registry
 
-# Register widget type
-def create_editor():
-    editor = QTextEdit()
-    editor.setPlainText("New Editor")
-    return editor
+# Register widget type with decorator
+@persistable("text_editor", "Text Editor")
+class TextEditorWidget(QTextEdit):
+    def __init__(self):
+        super().__init__()
+        self.setPlainText("# New document")
+        
+    def get_dock_state(self):
+        return {"content": self.toPlainText()}
+        
+    def set_dock_state(self, state):
+        self.setPlainText(state.get("content", ""))
 
-registry.register_widget_type(
-    widget_type="editor",
-    factory_func=create_editor,
-    title="Code Editor"
-)
-
-# Create instances
-editor1 = registry.create_widget("editor")
-editor2 = registry.create_widget("editor")
+# Widget is automatically registered and can be created during layout restoration
+registry = get_registry()
+widget = registry.create_widget("text_editor")  # Creates new TextEditorWidget
 ```
 
-### Custom Widget Types
+### Complex Widget with State Management
 ```python
+@persistable("project_explorer", "Project Explorer")
 class ProjectExplorer(QTreeView):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("Project")
+        # Setup model, etc.
         
-    def get_state(self):
+    def get_dock_state(self):
+        """Called during layout save"""
         return {
             "expanded_paths": self.get_expanded_paths(),
             "current_path": self.currentIndex().data()
         }
         
-    def restore_state(self, state):
-        self.expand_paths(state["expanded_paths"])
-        self.set_current_path(state["current_path"])
+    def set_dock_state(self, state):
+        """Called during layout restore"""
+        self.expand_paths(state.get("expanded_paths", []))
+        self.set_current_path(state.get("current_path", ""))
 
-# Register with factory
-def create_explorer():
-    return ProjectExplorer()
-
-registry.register_widget_type(
-    "project_explorer",
-    create_explorer,
-    "Project Explorer"
-)
+# Widget automatically registered by decorator
+# Available for layout restoration and manager.create_window() usage
 ```
 
-### State Management
+### Alternative: Factory Function Registration
 ```python
-# Register state handlers
-def get_editor_state(editor):
-    return {
-        "text": editor.toPlainText(),
-        "cursor": editor.textCursor().position()
-    }
-
-def restore_editor_state(editor, state):
-    editor.setPlainText(state["text"])
-    cursor = editor.textCursor()
-    cursor.setPosition(state["cursor"])
-    editor.setTextCursor(cursor)
-
-registry.register_state_handlers(
-    "editor",
-    get_editor_state,
-    restore_editor_state
-)
-
-# State is automatically handled during layout save/restore
-```
-
-### Widget Lifecycle
-```python
-# Track widget lifecycle
-def handle_widget_created(widget):
-    print(f"Widget created: {widget.windowTitle()}")
-    
-def handle_widget_destroyed(widget):
-    print(f"Widget destroyed: {widget.windowTitle()}")
-    
-registry.widget_created.connect(handle_widget_created)
-registry.widget_destroyed.connect(handle_widget_destroyed)
-```
-
-### Type Inheritance
-```python
-# Base editor type
-registry.register_widget_type(
-    "text_editor",
-    lambda: QTextEdit(),
-    "Text Editor"
-)
-
-# Specialized editors
-def create_python_editor():
-    editor = registry.create_widget("text_editor")
-    editor.set_syntax("python")
+# For widgets that don't use @persistable decorator
+def create_configured_editor():
+    editor = QTextEdit()
+    editor.setPlainText("# Welcome to the editor")
+    editor.setStyleSheet("background-color: #2b2b2b; color: #ffffff;")
     return editor
-    
-def create_markdown_editor():
-    editor = registry.create_widget("text_editor")
-    editor.set_syntax("markdown")
-    return editor
-    
-registry.register_widget_type("python_editor", create_python_editor)
-registry.register_widget_type("markdown_editor", create_markdown_editor)
+
+# Register with DockingManager instead
+manager = DockingManager()
+manager.register_widget_factory(
+    "configured_editor",
+    create_configured_editor,
+    "Configured Editor"
+)
+
+# Widget available for layout restoration
 ```
 
-### Instance Management
+### Integration with DockingManager
 ```python
-# Register existing widget
-custom_widget = QWidget()
-registry.register_instance(custom_widget, "custom_widget_1")
+from JCDock import DockingManager, persistable
 
-# Find registered widget
-widget = registry.find_widget_by_id("custom_widget_1")
+@persistable("my_widget", "My Widget")
+class MyWidget(QWidget):
+    def __init__(self):
+        super().__init__()
+        # Widget setup
+        
+    def get_dock_state(self):
+        return {"value": self.current_value}
+        
+    def set_dock_state(self, state):
+        self.current_value = state.get("value", 0)
 
-# Cleanup on close
-def handle_widget_closed():
-    registry.unregister_widget(custom_widget)
-    
-custom_widget.closed.connect(handle_widget_closed)
+# Use with DockingManager
+manager = DockingManager()
+
+# Create window - widget type registered automatically
+window = manager.create_window(
+    content=MyWidget(),
+    key="my_widget",  # Must match @persistable key
+    title="My Widget",
+    persist=True  # Enables layout persistence
+)
 ```
 
-### Registration Validation
+### Multiple Widget Types
 ```python
-def validate_registration(widget_type, factory_func):
-    # Verify unique type
-    if widget_type in registry.get_registered_types():
-        raise ValueError(f"Type {widget_type} already registered")
+# Register different widget types
+@persistable("code_editor", "Code Editor")
+class CodeEditor(QTextEdit):
+    def __init__(self):
+        super().__init__()
+        self.setPlainText("# Python code")
         
-    # Test factory function
-    try:
-        widget = factory_func()
-    except Exception as e:
-        raise ValueError(f"Factory function failed: {e}")
+@persistable("markdown_editor", "Markdown Editor")
+class MarkdownEditor(QTextEdit):
+    def __init__(self):
+        super().__init__()
+        self.setPlainText("# Markdown document")
         
-    # Verify widget type
-    if not isinstance(widget, QWidget):
-        raise TypeError("Factory must return QWidget")
+@persistable("file_browser", "File Browser")
+class FileBrowser(QTreeView):
+    def __init__(self):
+        super().__init__()
+        # Setup file system model
         
-    return True
+# All widgets automatically available for layout restoration
+```
 
-# Register with validation    
-if validate_registration("my_widget", create_widget):
-    registry.register_widget_type("my_widget", create_widget)
+### Registry Access
+```python
+from JCDock import get_registry
+
+# Access the global registry
+registry = get_registry()
+
+# Check registered types
+registered_types = registry.get_registered_types()
+print(f"Available widget types: {registered_types}")
+
+# Create widget from registry (used internally during layout restore)
+if "text_editor" in registered_types:
+    widget = registry.create_widget("text_editor")
+    print(f"Created widget: {widget.__class__.__name__}")
+```
+
+## Important Notes
+
+### State Management Methods
+For widgets to participate in layout persistence, implement these methods:
+
+```python
+@persistable("my_widget", "My Widget")
+class MyWidget(QWidget):
+    def get_dock_state(self):
+        """Return widget state for persistence (optional)"""
+        return {"data": self.get_widget_data()}
+        
+    def set_dock_state(self, state):
+        """Restore widget state from persistence (optional)"""
+        if "data" in state:
+            self.set_widget_data(state["data"])
+```
+
+### Registry vs DockingManager
+- **WidgetRegistry**: Handles widget type registration and creation
+- **DockingManager**: Public API for window creation and management
+- **Users should primarily use DockingManager.create_window()** 
+- Registry is accessed internally for layout restoration
+
+### Best Practices
+```python
+# DO: Use @persistable decorator for automatic registration
+@persistable("my_widget", "My Widget")
+class MyWidget(QWidget):
+    pass
+
+# DO: Use DockingManager for window creation
+window = manager.create_window(content=MyWidget(), key="my_widget", persist=True)
+
+# DON'T: Access registry directly unless needed
+# registry = get_registry()
+# widget = registry.create_widget("my_widget")  # Usually not needed
 ```

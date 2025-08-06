@@ -6,20 +6,36 @@ This wiki provides comprehensive API documentation for the JCDock docking framew
 
 ## Documentation Structure
 
-- **[README.md](../README.md)**: Basic introduction with features and getting started
-- **wiki/** (this directory): Detailed API documentation with method reference
+- **[README.md](../README.md)**: User guide with current API patterns
+- **wiki/** (this directory): Complete API reference including internal components
 - **[CLAUDE.md](../CLAUDE.md)**: Development context for tooling assistance
 
-## Core API Classes
+## Public API (User-Facing)
 
-### [DockingManager](DockingManager)
-Central orchestrator with **unified window creation API** that manages all docking operations, widget registration, layout persistence, and emits signals for layout changes. Features specialized positioning strategies and streamlined widget management.
+The primary API most applications should use:
+
+### [DockingManager](DockingManager) ⭐ **Main API**
+Universal `create_window()` method for all widget creation scenarios. This is the primary entry point for JCDock applications.
+
+### [@persistable Decorator](WidgetRegistry)
+Register widget classes for automatic layout persistence and restoration.
+
+### [get_registry() Function](WidgetRegistry)
+Access the global widget registry for advanced operations.
+
+---
+
+## Internal Components (Reference Only)
+
+These components are documented for completeness but are typically not accessed directly by applications:
+
+## Core Implementation
 
 ### [DockPanel](DockPanel)
-Widget wrapper that provides docking capabilities to any QWidget, including title bars and docking controls.
+**INTERNAL** - Widget wrapper created automatically by `create_window()`.
 
 ### [DockContainer](DockContainer)
-Unified container solution supporting both main application windows and independent floating windows, with drag-and-drop support, visual overlays, and sophisticated tab/splitter management.
+**INTERNAL** - Container implementation created automatically by `create_window()`.
 
 ### [TearableTabWidget](TearableTabWidget)
 Enhanced tab widget that supports tear-out operations with visual feedback for detaching tabs into floating windows.
@@ -53,13 +69,13 @@ Dedicated controller for layout serialization and deserialization with robust er
 Specialized controller for rendering layout models into Qt widgets with dynamic border removal and optimized tab management.
 
 ### [WidgetFactory](WidgetFactory)
-Factory controller for creating dockable widgets and floating windows with position cascading and size normalization.
+**INTERNAL COMPONENT** - Factory implementation used internally by DockingManager. Users should use `DockingManager.create_window()` instead of accessing factory methods directly.
 
 ### [ModelUpdateEngine](ModelUpdateEngine)
 Engine for model updates, simplification, and cleanup after widget operations with proportional space redistribution.
 
 ### [WidgetRegistry](WidgetRegistry)
-Central registry for dockable widget types with @persistable decorator for automatic registration, factory function support, and seamless integration with the persistence system.
+Central registry for dockable widget types using the `@persistable` decorator for automatic widget recreation during layout restoration.
 
 ## Utility Classes
 
@@ -119,8 +135,8 @@ Event emission system for layout changes and widget operations (widget_docked, w
 ## Method Documentation Format
 
 Each API page includes:
-- Complete method signatures with type hints
-- Detailed parameter descriptions
+- Current method signatures with type hints
+- Detailed parameter descriptions  
 - Default values for optional parameters
 - Return value specifications
-- Brief descriptions of method purposes
+- Usage examples with the unified `create_window()` API

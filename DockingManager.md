@@ -21,11 +21,11 @@ The DockingManager class (`src/JCDock/core/docking_manager.py`) is the central o
   - `widget_closed(persistent_id)`: Widget closed and removed
   - `layout_changed()`: Any layout modification occurred
 
-### Positioning Strategies
-- **UndockPositioningStrategy**: Base class for widget positioning during undock operations
-- **MousePositionStrategy**: Positions windows at mouse cursor for drag operations
-- **TabPositionStrategy**: Positions windows cascaded from tab position for undock button
-- **CustomPositionStrategy**: Supports custom positioning logic for specialized cases
+### Internal Components
+- **State Machine**: Manages operational states (IDLE, RENDERING, DRAGGING_WINDOW, RESIZING_WINDOW, DRAGGING_TAB)
+- **Widget Registry Integration**: Automatic widget lifecycle management and persistence
+- **Layout Engine**: Coordinates layout persistence and restoration
+- **Performance Monitoring**: Optional comprehensive operation tracking
 
 ## Constructor
 
@@ -42,7 +42,7 @@ Creates a new DockingManager instance with specialized controllers and performan
 def create_window(self, content=None, key=None, title=None, is_main_window=False, 
                  persist=False, x=300, y=300, width=400, height=300, **kwargs)
 ```
-**NEW UNIFIED API** - Universal window creation for all scenarios, replacing all previous creation methods.
+**Universal window creation method** - Handles all widget creation scenarios in a single streamlined API.
 
 **Parameters:**
 - `content: QWidget` *(optional)* - Widget to make dockable (optional for main windows and floating dock roots)
@@ -112,44 +112,33 @@ Registers a factory function for creating widgets from persistent keys.
 
 **Returns:** None
 
-## Positioning Strategy Usage
+## Widget Registration and Factories
 
-### MousePositionStrategy
+### register_widget_factory()
 ```python
-from JCDock.core.docking_manager import MousePositionStrategy
-
-# Strategy positions window at mouse cursor
-strategy = MousePositionStrategy()
-
-# Use during undock operations
-manager.undock_widget(widget, strategy=strategy)
+def register_widget_factory(self, key: str, factory: Callable[[], QWidget], title: str)
 ```
+Registers a factory function for creating widgets during layout restoration.
 
-### TabPositionStrategy
+**Parameters:**
+- `key: str` - Unique identifier for the widget type
+- `factory: Callable[[], QWidget]` - Function that creates widget instances
+- `title: str` - Default window title for instances
+
+**Example:**
 ```python
-from JCDock.core.docking_manager import TabPositionStrategy
+def create_text_editor():
+    editor = QTextEdit()
+    editor.setPlainText("New document")
+    return editor
 
-# Strategy positions window cascaded from tab
-strategy = TabPositionStrategy()
+manager.register_widget_factory(
+    "text_editor", 
+    create_text_editor,
+    "Text Editor"
+)
 
-# Use for undock button operations
-manager.undock_widget(widget, strategy=strategy)
-```
-
-### CustomPositionStrategy
-```python
-from JCDock.core.docking_manager import CustomPositionStrategy
-
-# Define custom positioning logic
-def custom_position(widget, context):
-    screen = QApplication.primaryScreen()
-    center = screen.availableGeometry().center()
-    return QRect(center - QPoint(200, 150), QSize(400, 300))
-
-strategy = CustomPositionStrategy()
-strategy.calculate_window_geometry = custom_position
-
-manager.undock_widget(widget, strategy=strategy)
+# Later, widgets can be created from registry during layout restoration
 ```
 
 ## Layout Operations
@@ -169,13 +158,12 @@ Docks a widget to a specific target entity with the specified location.
 
 ### undock_widget()
 ```python
-def undock_widget(self, widget_to_undock: DockPanel, strategy: UndockPositioningStrategy = None) -> DockContainer | None
+def undock_widget(self, widget_to_undock: DockPanel) -> DockContainer | None
 ```
 Undocks a widget from its current container and creates a floating window.
 
 **Parameters:**
 - `widget_to_undock: DockPanel` - The widget to make floating
-- `strategy: UndockPositioningStrategy` *(optional)* - Positioning strategy for the new window
 
 **Returns:** `DockContainer | None` - The container of the floating widget, or None on failure
 
@@ -285,70 +273,41 @@ Registers custom state handlers for widget instances, enabling state management 
 
 **Returns:** None
 
-## Migration from Old API
+## Working with the Widget Registry
 
-### Replaced Methods
+The DockingManager integrates seamlessly with the widget registry system for persistent layouts:
 
-#### create_simple_floating_widget() → create_window()
 ```python
-# OLD API (removed)
-container, panel = manager.create_simple_floating_widget(widget, "My Widget")
+from JCDock import DockingManager, persistable
 
-# NEW API
-window = manager.create_window(
-    content=widget,
-    title="My Widget",
+# Register widget class for automatic recreation
+@persistable("text_editor", "Text Editor")
+class TextEditorWidget(QTextEdit):
+    def __init__(self):
+        super().__init__()
+        self.setPlainText("# New document")
+        
+    def get_dock_state(self):
+        return {"content": self.toPlainText()}
+        
+    def set_dock_state(self, state):
+        self.setPlainText(state.get("content", ""))
+
+# Create manager and windows
+manager = DockingManager()
+
+# Create persistent widget window
+editor_window = manager.create_window(
+    content=TextEditorWidget(),
+    key="main_editor",  # Matches @persistable key
+    title="Main Editor",
     persist=True
 )
-```
 
-#### create_floating_widget_from_key() → create_window() with registry
-```python
-# OLD API (removed) 
-container = manager.create_floating_widget_from_key("editor", position, size)
-
-# NEW API
-# 1. Register widget factory first
-manager.register_widget_factory("editor", create_editor, "Text Editor")
-
-# 2. Create window with registered widget
-editor = get_registry().create_widget("editor")  
-window = manager.create_window(
-    content=editor,
-    key="editor", 
-    title="Text Editor",
-    persist=True
-)
-```
-
-#### add_as_floating_widget() → create_window()
-```python
-# OLD API (removed)
-container = manager.add_as_floating_widget(widget, "my_widget", "My Widget")
-
-# NEW API
-window = manager.create_window(
-    content=widget,
-    key="my_widget",
-    title="My Widget", 
-    persist=True
-)
-```
-
-### Updated Decorator
-
-```python
-# OLD decorator (removed)
-@dockable("widget_key", "Widget Title")
-class MyWidget(QWidget):
-    pass
-
-# NEW decorator  
-from JCDock import persistable
-
-@persistable("widget_key", "Widget Title")
-class MyWidget(QWidget):
-    pass
+# Layout persistence automatically handles widget recreation
+layout_data = manager.save_layout_to_bytearray()
+# ... save to file for next session ...
+manager.load_layout_from_bytearray(layout_data)
 ```
 
 ## Best Practices
@@ -383,32 +342,33 @@ left_dock = manager.create_window(
 )
 ```
 
-### Widget Factory Registration
+### Factory Function Registration
 ```python
-# Register factory functions for persistence
-def create_text_editor():
+# Register factory functions for complex widget initialization
+def create_configured_editor():
     editor = QTextEdit()
-    editor.setPlainText("New file")
+    editor.setPlainText("# Welcome to the editor")
+    editor.setStyleSheet("background-color: #2b2b2b; color: #ffffff;")
     return editor
 
 manager.register_widget_factory(
-    "text_editor", 
-    create_text_editor,
-    "Text Editor"
+    "configured_editor",
+    create_configured_editor,
+    "Configured Editor"
 )
 ```
 
-### Positioning Strategy Usage
+### Window Positioning
 ```python
-# Use appropriate strategy for operation context
-if user_dragging:
-    strategy = MousePositionStrategy()
-elif undock_button_clicked:
-    strategy = TabPositionStrategy()
-else:
-    strategy = CustomPositionStrategy()
-
-manager.undock_widget(widget, strategy=strategy)
+# Windows are positioned using the create_window() parameters
+window = manager.create_window(
+    content=MyWidget(),
+    title="Positioned Window",
+    x=100,        # X position
+    y=100,        # Y position 
+    width=600,    # Window width
+    height=400    # Window height
+)
 ```
 
 ### Performance Monitoring

@@ -2,11 +2,30 @@
 
 [← Back to Home](Home)
 
-Host containers with drag-and-drop support, visual overlays, and sophisticated tab/splitter management. **Now features comprehensive performance optimizations, native Windows shadows, and 60fps smooth resize operations.**
+**⚠️ Note: Most users should use `DockingManager.create_window()` instead of creating DockContainer directly.**
+
+Host containers with drag-and-drop support, visual overlays, and sophisticated tab/splitter management. DockContainer instances are typically created by `DockingManager.create_window()` rather than being instantiated directly.
 
 ## Overview
 
-DockContainer has been significantly enhanced in the persistence-improvements branch with major performance optimizations, visual improvements, and advanced resize handling. The container now provides enterprise-grade performance with native visual effects and sophisticated user interaction systems.
+DockContainer provides the underlying container implementation for JCDock windows. While this API documentation is provided for completeness, **most applications should use the simplified `DockingManager.create_window()` API** which handles DockContainer creation and configuration automatically.
+
+### Recommended Usage Pattern
+```python
+from JCDock import DockingManager
+
+manager = DockingManager()
+
+# Create windows using the simplified API (recommended)
+window = manager.create_window(
+    content=my_widget,
+    title="My Window",
+    is_main_window=False,  # or True for main app window
+    persist=True,
+    x=300, y=300, width=400, height=300
+)
+# DockContainer is created and configured automatically
+```
 
 ## Constructor
 
@@ -362,16 +381,21 @@ self._resize_throttler.request_resize(new_geometry)
 
 ### Basic Container with Performance Monitoring
 ```python
-from JCDock import DockingManager, DockContainer
+from JCDock import DockingManager
 
-# Create manager with performance monitoring
+# Recommended approach - use DockingManager.create_window()
 manager = DockingManager()
 manager.enable_performance_monitoring()
 
-# Create container with automatic performance optimization
-container = DockContainer(manager=manager, show_title_bar=True)
+# Create window (DockContainer created automatically)
+window = manager.create_window(
+    content=my_widget,
+    title="My Window",
+    persist=True
+)
 
 # All resize operations are automatically optimized
+# DockContainer configuration handled internally
 container.show()
 
 # Get performance statistics
