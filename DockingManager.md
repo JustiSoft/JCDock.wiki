@@ -192,6 +192,34 @@ Searches all managed windows and containers to find a DockPanel by its persisten
 
 **Returns:** `DockPanel | None` - The widget instance if found, None otherwise
 
+### get_persistent_id()
+```python
+def get_persistent_id(self, widget_or_panel) -> str | None
+```
+**Convenience method** to get the persistent ID from either a DockPanel or the content widget inside it.
+
+This method provides multiple access paths for retrieving persistent IDs and is optimized for performance using back-references.
+
+**Parameters:**
+- `widget_or_panel: QWidget | DockPanel` - Either a DockPanel or the content widget inside it
+
+**Returns:** `str | None` - The persistent ID string, or None if not found
+
+**Access Methods (in order of performance):**
+1. **Back-reference**: Content widgets have `._dock_panel` reference (fastest)
+2. **Direct access**: If already a DockPanel, returns `persistent_id` directly  
+3. **Search fallback**: Searches managed widgets if back-reference unavailable
+
+**Example Usage:**
+```python
+# Works with either the DockPanel or the content widget
+persistent_id = manager.get_persistent_id(my_content_widget)
+persistent_id = manager.get_persistent_id(dock_panel)  # Same result
+
+# Alternative: Direct access via back-reference
+persistent_id = my_content_widget._dock_panel.persistent_id
+```
+
 ### get_all_widgets()
 ```python
 def get_all_widgets(self) -> list[DockPanel]

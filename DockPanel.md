@@ -32,6 +32,20 @@ Sets the main content widget that will be displayed inside the dock panel.
 
 **Returns:** None
 
+**Automatic Back-Reference:**
+This method automatically adds a `_dock_panel` back-reference to the content widget, allowing easy access to the DockPanel from the content widget:
+
+```python
+# After setContent() is called:
+content_widget._dock_panel  # -> Reference to this DockPanel
+content_widget._dock_panel.persistent_id  # -> The persistent ID
+```
+
+**Use Cases:**
+- **Event Handlers**: Content widgets can access their persistent ID in event handlers
+- **State Management**: Content widgets can identify themselves for configuration/state saving
+- **Dynamic Operations**: Content widgets can trigger operations on their parent DockPanel
+
 ## Title Bar Methods
 
 ### set_title()
